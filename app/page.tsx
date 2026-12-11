@@ -1,35 +1,69 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import { MotionConfig, motion, useScroll, useSpring } from "framer-motion";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { motion, useScroll, useSpring } from "framer-motion";
+import { useSite } from "@/components/SiteContext";
 import Header from "@/components/Header";
-import HeroSpecimen from "@/components/HeroSpecimen";
-import MotoDockSimulator from "@/components/MotoDockSimulator";
-import ProductionLedger from "@/components/ProductionLedger";
-import CompetencyTaxonomy from "@/components/CompetencyTaxonomy";
+import HeroAmajaying from "@/components/HeroAmajaying";
+import WorkShowcase from "@/components/WorkShowcase";
+import HowIWorkSection from "@/components/HowIWorkSection";
+import AboutCareerSection from "@/components/AboutCareerSection";
 import Footer from "@/components/Footer";
-import InspectionDossier from "@/components/InspectionDossier";
+import ProjectDrawerModal, { type ShowcaseProjectId } from "@/components/ProjectDrawerModal";
+import CommandPalette from "@/components/CommandPalette";
+import AgentModeView, { PixelDissolveCurtain } from "@/components/AgentModeView";
+import IntroSketchOverlay from "@/components/IntroSketchOverlay";
+import SmoothScroll from "@/components/SmoothScroll";
 
 export default function Home() {
-  const [isResumeOpen, setIsResumeOpen] = useState(false);
-  const closeResume = useCallback(() => setIsResumeOpen(false), []);
-  const openResume = useCallback(() => setIsResumeOpen(true), []);
-  const { scrollYProgress } = useScroll();
-  const progress = useSpring(scrollYProgress, { stiffness: 160, damping: 30 });
+  const router = useRouter();
+  const {
+    soundEnabled,
+    isCommandOpen,
+    agentMode,
+    setAgentMode,
+    pendingHash,
+    clearPendingHash,
+  } = useSite();
+
+  const [selectedProject, setSelectedProject] =
+    useState<ShowcaseProjectId>(null);
+  const [sketchOpen, setSketchOpen] = useState(false);
+
+  const prevAgentModeRef = useRef(agentMode);
+  const [curtainTrigger, setCurtainTrigger] = useState(0);
 
   useEffect(() => {
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
-        event.preventDefault();
-        setIsResumeOpen((open) => !open);
+    if (prevAgentModeRef.current !== agentMode) {
+      prevAgentModeRef.current = agentMode;
+      setCurtainTrigger((k) => k + 1);
+    }
+  }, [agentMode]);
+
+  useEffect(() => {
+    if (agentMode || !pendingHash) return;
+    const rafId = requestAnimationFrame(() => {
+      const target = document.querySelector(pendingHash);
+      if (target) {
+        target.scrollIntoView({ behavior: "smooth", block: "start" });
       }
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, []);
+      clearPendingHash();
+    });
+    return () => cancelAnimationFrame(rafId);
+  }, [agentMode, pendingHash, clearPendingHash]);
+
+  const openResumePdfOrPage = useCallback(() => {
+    router.push("/resume");
+  }, [router]);
+
+  const { scrollYProgress } = useScroll();
+  const progress = useSpring(scrollYProgress, { stiffness: 180, damping: 28 });
 
   return (
-    <MotionConfig reducedMotion="user">
+    <>
+      <SmoothScroll paused={Boolean(selectedProject) || isCommandOpen || sketchOpen} />
+      <PixelDissolveCurtain triggerKey={curtainTrigger} />
       <a className="skip-link" href="#main">
         Skip to content
       </a>
@@ -38,15 +72,40 @@ export default function Home() {
         style={{ scaleX: progress }}
         aria-hidden="true"
       />
-      <Header onOpenDossier={openResume} />
+
+      <Header />
+
       <main id="main">
-        <HeroSpecimen onOpenDossier={openResume} />
-        <MotoDockSimulator />
-        <ProductionLedger />
-        <CompetencyTaxonomy />
+        {agentMode ? (
+          <AgentModeView
+            onExitAgentMode={() => setAgentMode(false)}
+            onOpenDossier={openResumePdfOrPage}
+            soundEnabled={soundEnabled}
+          />
+        ) : (
+          <>
+            <HeroAmajaying onSelectProject={setSelectedProject} />
+            <WorkShowcase onSelectProject={setSelectedProject} />
+            <HowIWorkSection
+              onReplaySketch={() => setSketchOpen(true)}
+              onSelectProject={setSelectedProject}
+            />
+            <AboutCareerSection />
+          </>
+        )}
       </main>
-      <Footer onOpenDossier={openResume} />
-      <InspectionDossier isOpen={isResumeOpen} onClose={closeResume} />
-    </MotionConfig>
+
+      <Footer />
+
+      <CommandPalette onSelectProject={setSelectedProject} />
+      <ProjectDrawerModal
+        projectId={selectedProject}
+        onClose={() => setSelectedProject(null)}
+      />
+      <IntroSketchOverlay
+        open={sketchOpen}
+        onClose={() => setSketchOpen(false)}
+      />
+    </>
   );
 }

@@ -4,18 +4,18 @@
   height="32"
   viewBox="0 0 32 32"
 >
-  <rect width="32" height="32" rx="7" fill="#101410" />
+  <rect width="32" height="32" rx="8" fill="#141413" />
   <text
-    x="14"
-    y="22"
+    x="13.5"
+    y="21.5"
     font-family="Arial, sans-serif"
-    font-size="19"
-    font-weight="bold"
-    fill="#f3f5ef"
+    font-size="17"
+    font-weight="700"
+    fill="#FFFFFF"
     text-anchor="middle"
-    letter-spacing="-1.5"
+    letter-spacing="-1.2"
   >
     ps
   </text>
-  <circle cx="27" cy="21" r="2" fill="#c2ef77" />
+  <circle cx="25.5" cy="20.5" r="2.4" fill="#2563EB" />
 </svg>

@@ -4,6 +4,7 @@ export interface ExperienceItem {
   period: string;
   location: string;
   badge?: string;
+  summary: string;
   points: string[];
 }
 
@@ -19,6 +20,7 @@ export interface CompetencyGroup {
   domain: string;
   title: string;
   skills: string[];
+  linkedSystemIds: string[];
   tagline: string;
 }
 
@@ -27,6 +29,7 @@ export interface ProjectItem {
   title: string;
   subtitle: string;
   stack: string;
+  url?: string;
   points: string[];
 }
 
@@ -46,6 +49,7 @@ export const RESUME_DATA = {
   linkedin: "https://www.linkedin.com/in/pratik-sawant-b82782214",
   whatsapp: "https://wa.me/917039603576",
   resumePdf: "/Pratik_Sawant_Resume.pdf",
+  avatar: "/avatar.jpg",
 
   summary:
     "Full Stack / AI Engineer with 4+ years of software engineering experience building and operating production web systems, microservices, SaaS platforms, conversational AI, and enterprise automations. Hands-on experience integrating Google Gemini and ChatGPT APIs into commercial systems, designing deterministic validation and fallback paths around probabilistic AI, and owning systems from architecture and API integration through deployment, testing, debugging, and production support. Strong TypeScript/Node.js foundation with practical experience in Redis caching, asynchronous processing, webhooks, CI/CD, observability-oriented debugging, authentication, data isolation, and concurrency controls.",
@@ -53,27 +57,27 @@ export const RESUME_DATA = {
   metrics: [
     {
       id: "01",
-      label: "EXPERIENCE",
-      value: "4+",
-      description: "Years building production software",
+      label: "PRODUCTION EXPERIENCE",
+      value: "4+ Yrs",
+      description: "Production systems, AI & SaaS",
     },
     {
       id: "02",
-      label: "CONCURRENCY & THROUGHPUT",
+      label: "THROUGHPUT GAIN",
       value: "+40%",
-      description: "Backend throughput gain via Redis & async queues",
+      description: "Redis caching & async worker queues",
     },
     {
       id: "03",
-      label: "PRODUCTION AVAILABILITY",
+      label: "PLATFORM UPTIME",
       value: "99.98%",
-      description: "Häfele platform sustained uptime",
+      description: "Häfele global chatbot mesh",
     },
     {
       id: "04",
-      label: "LATENCY TOLERANCE",
+      label: "CACHE LATENCY",
       value: "<0.8ms",
-      description: "Redis in-memory evaluation latency",
+      description: "Redis pre-qualification evaluation",
     },
   ] as MetricItem[],
 
@@ -83,7 +87,9 @@ export const RESUME_DATA = {
       role: "Software Engineer",
       period: "Nov 2023 – Present",
       location: "Thane, India",
-      badge: "ACTIVE PRODUCTION",
+      badge: "ACTIVE CHAPTER",
+      summary:
+        "Leading AI integrations, conversational workflows, and high-concurrency Node.js backends for Avanse Financial Services, Häfele GmbH, and LG Electronics.",
       points: [
         "Worked across AI services, REST APIs, CRM integrations, webhooks, Redis, asynchronous processing, and production microservices, bridging AI capabilities with conventional deterministic software systems.",
         "Diagnosed and resolved critical production failures across LG client systems, implementing backend and data-consistency improvements while maintaining compatibility with existing production infrastructure.",
@@ -101,6 +107,8 @@ export const RESUME_DATA = {
       role: "Software Developer",
       period: "Apr 2023 – Jul 2023",
       location: "Belapur, India",
+      summary:
+        "Built data-heavy enterprise interfaces and asynchronous Excel/PDF export engines with zero main-thread blocking.",
       points: [
         "Built responsive enterprise interfaces and integrated REST APIs for data-heavy business workflows.",
         "Developed Excel/PDF reporting export engines and asynchronous AJAX workflows for corporate users.",
@@ -111,6 +119,8 @@ export const RESUME_DATA = {
       role: "Software Developer",
       period: "Dec 2021 – Mar 2023",
       location: "Thane, India (Remote)",
+      summary:
+        "Engineered React/Node.js applications, ChatGPT & NLU pipelines, and automated Jest/Mocha suites maintaining 99.5%+ stability.",
       points: [
         "Built full-stack applications using React.js, Node.js, and Express.js, partnering with senior architects on enterprise systems.",
         "Integrated ChatGPT API and NLU pipelines for intent recognition and multi-turn customer conversations.",
@@ -124,15 +134,30 @@ export const RESUME_DATA = {
     {
       id: "motodock",
       title: "MotoDock – Multi-Tenant Auto Workshop ERP & AI SaaS",
-      subtitle: "Enterprise B2B SaaS with AI Diagnostic Reasoning",
+      subtitle: "Live AI-Powered Workshop & Garage Operating System",
       stack:
         "Node.js, TypeScript, React, Prisma, PostgreSQL/SQL Server, Gemini, Docker",
+      url: "https://motodock.in/",
       points: [
-        "Architected a multi-tenant B2B SaaS platform for workshop job cards, estimates, inventory, billing, and technician workflows.",
+        "Architected a multi-tenant B2B SaaS platform for workshop job cards, estimates, inventory, billing, GST PDF + dynamic UPI QR collection, and technician workflows.",
         "Integrated Google Gemini for automotive diagnostic reasoning, English/Hinglish complaint summarization, and predictive revenue analysis, with automated fallback resilience and in-memory caching.",
         "Built deterministic controls around critical workflows: tenant isolation, RBAC across five roles, transactional concurrency locks, retry wrappers, and business-invariant enforcement.",
         "Implemented collision-safe document numbering under concurrent traffic and terminal-state controls for completed job cards and invoice reconciliation.",
         "Configured automated database migrations and CI/CD deployment across Render/Railway with frontend deployment on Vercel.",
+      ],
+    },
+    {
+      id: "apnasplit",
+      title: "ApnaSplit – Cross-Platform Group Trip Expense Tracker",
+      subtitle: "Native Android Organiser App + Zero-Install Browser Guest Portal",
+      stack:
+        "Kotlin 2.2 (Jetpack Compose, Room SQLite 2.7), React 18, TypeScript 5.6, Vite 5.4, Tailwind v4, Firebase Cloud Functions v2 (Node.js 22), Firestore, Vercel",
+      url: "https://www.apnasplit.com/",
+      points: [
+        "Built a cross-platform trip splitting platform where organisers manage trips offline-first on native Android (Kotlin, Jetpack Compose, Material 3, Room SQLite) while friends join directly from any phone browser without installing an app.",
+        "Engineered real-time synchronization via Google Cloud Firestore onSnapshot listeners, Firebase Cloud Functions v2 (asia-south1), and custom security rules.",
+        "Implemented dual authentication combining Firebase Anonymous auth with organiser-gated approval for browser guests and email OTP verification powered by Resend on Android.",
+        "Developed dynamic UPI settlement QR generation (ZXing on Android / qrcode.react on web) alongside Vitest, Playwright E2E, Robolectric, and Firestore Rules test suites.",
       ],
     },
     {
@@ -198,14 +223,24 @@ export const RESUME_DATA = {
         "AI Fallback Design",
         "Multilingual Summarization",
       ],
+      linkedSystemIds: ["motodock", "avanse", "hafele", "whatsapp-chatbot"],
       tagline: "PROBABILISTIC AI BOUNDED BY CODE",
     },
     {
       id: "02",
-      domain: "LANGUAGES & RUNTIMES",
-      title: "Languages & Frameworks",
-      skills: ["TypeScript", "JavaScript (ES6+)", "Node.js", "C#", "React.js", "Next.js 15"],
-      tagline: "TYPE-SAFE ENTERPRISE PLATFORMS",
+      domain: "LANGUAGES & PLATFORMS",
+      title: "Languages & UI Frameworks",
+      skills: [
+        "TypeScript",
+        "JavaScript (ES6+)",
+        "Node.js",
+        "Kotlin (Jetpack Compose)",
+        "React / Next.js 15",
+        "Tailwind CSS",
+        "C#",
+      ],
+      linkedSystemIds: ["apnasplit", "motodock", "avanse", "ecommerce"],
+      tagline: "WEB, MOBILE & SERVERLESS",
     },
     {
       id: "03",
@@ -213,11 +248,13 @@ export const RESUME_DATA = {
       title: "Backend & Concurrency",
       skills: [
         "Node.js & Express.js",
+        "Firebase Cloud Functions v2",
         "REST APIs & Microservices",
-        "Event/Webhook-Driven Integrations",
-        "Multi-Tenant SaaS Architecture",
+        "Event / Webhook Integrations",
+        "Multi-Tenant SaaS",
         "Clean Architecture & SOLID",
       ],
+      linkedSystemIds: ["motodock", "apnasplit", "avanse", "hafele", "lg"],
       tagline: "HIGH-THROUGHPUT EVENT DRIVEN",
     },
     {
@@ -226,12 +263,14 @@ export const RESUME_DATA = {
       title: "Data & Performance",
       skills: [
         "PostgreSQL",
+        "Cloud Firestore",
+        "SQL Server & Room SQLite",
         "MongoDB & Mongoose",
-        "SQL Server (MSSQL)",
-        "Redis Caching & Mutex",
+        "Redis Caching & Locks",
         "Prisma ORM",
-        "Asynchronous Job Processing",
+        "Async Job Processing",
       ],
+      linkedSystemIds: ["motodock", "apnasplit", "lg", "ecommerce"],
       tagline: "ACID GUARANTEES & ZERO LOSS",
     },
     {
@@ -241,11 +280,12 @@ export const RESUME_DATA = {
       skills: [
         "Retries & Fallback Recovery",
         "RBAC Authorization",
-        "JWT & OAuth 2.0",
+        "JWT / OAuth 2.0 & Firebase Auth",
+        "Tenant & Guest Isolation",
         "Data Sanitization",
-        "Tenant Isolation",
         "Production Debugging",
       ],
+      linkedSystemIds: ["motodock", "apnasplit", "avanse", "hafele", "lg"],
       tagline: "ENTERPRISE FAULT ISOLATION",
     },
     {
@@ -254,13 +294,14 @@ export const RESUME_DATA = {
       title: "DevOps, Delivery & Testing",
       skills: [
         "Docker & Containerization",
-        "Git, GitHub & GitLab CI/CD",
+        "GitHub / GitLab CI/CD",
         "Vercel, Render & Railway",
-        "Swagger & OpenAPI Specs",
+        "Playwright & Vitest",
         "Jest, Mocha & Chai",
-        "DNS & SSL",
+        "Swagger / OpenAPI / DNS",
       ],
-      tagline: "REPRODUCIBLE & AUDITABLE",
+      linkedSystemIds: ["motodock", "apnasplit", "ecommerce"],
+      tagline: "REPRODUCIBLE & VERIFIED",
     },
   ] as CompetencyGroup[],
 

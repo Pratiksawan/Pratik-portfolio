@@ -1,46 +1,38 @@
 import type { Metadata, Viewport } from "next";
-import {
-  Space_Grotesk,
-  JetBrains_Mono,
-  Plus_Jakarta_Sans,
-} from "next/font/google";
+import "@fontsource/hanken-grotesk/latin-400.css";
+import "@fontsource/hanken-grotesk/latin-500.css";
+import "@fontsource/hanken-grotesk/latin-600.css";
+import "@fontsource/hanken-grotesk/latin-700.css";
+import "@fontsource/hanken-grotesk/latin-800.css";
+import "@fontsource/plus-jakarta-sans/latin-400.css";
+import "@fontsource/plus-jakarta-sans/latin-600.css";
+import "@fontsource/plus-jakarta-sans/latin-700.css";
+import "@fontsource/instrument-serif/latin-400.css";
+import "@fontsource/instrument-serif/latin-400-italic.css";
+import "@fontsource/jetbrains-mono/latin-400.css";
+import "@fontsource/jetbrains-mono/latin-500.css";
+import "@fontsource/jetbrains-mono/latin-600.css";
+import "@fontsource/jetbrains-mono/latin-700.css";
+import "@fontsource/caveat/latin-400.css";
+import "@fontsource/caveat/latin-600.css";
 import "./globals.css";
-
-const spaceGrotesk = Space_Grotesk({
-  subsets: ["latin"],
-  variable: "--font-space-grotesk",
-  display: "swap",
-});
-
-const jetbrainsMono = JetBrains_Mono({
-  weight: ["400", "500", "600", "700"],
-  subsets: ["latin"],
-  variable: "--font-jetbrains-mono",
-  display: "swap",
-});
-
-const plusJakartaSans = Plus_Jakarta_Sans({
-  weight: ["300", "400", "500", "600", "700", "800"],
-  subsets: ["latin"],
-  variable: "--font-plus-jakarta-sans",
-  display: "swap",
-});
+import { SiteProvider } from "@/components/SiteContext";
 
 export const metadata: Metadata = {
   title: "Pratik Sawant — AI & Full Stack Engineer",
   description:
-    "Pratik Sawant is an AI and Full Stack Engineer with 4+ years of experience building intelligent products, scalable backends, and reliable enterprise systems. Explore MotoDock, client work, and the engineering behind it.",
+    "AI & Full Stack Engineer with 4+ years shipping MotoDock (motodock.in), ApnaSplit (apnasplit.com), and high-concurrency enterprise AI systems across Node.js, TypeScript, Kotlin, PostgreSQL, Redis, and Gemini.",
   keywords: [
     "Pratik Sawant",
     "AI Systems Engineer",
     "Full Stack Engineer",
-    "LLM Guardrails",
-    "Google Gemini API",
-    "TypeScript",
     "Node.js",
-    "PostgreSQL",
-    "Redis",
+    "TypeScript",
+    "Next.js",
+    "Kotlin Jetpack Compose",
+    "Google Gemini API",
     "MotoDock",
+    "ApnaSplit",
   ],
   authors: [{ name: "Pratik Sawant", url: "https://github.com/Pratiksawan" }],
   icons: {
@@ -49,7 +41,10 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#101410",
+  themeColor: [
+    { media: "(prefers-color-scheme: dark)", color: "#11100f" },
+    { media: "(prefers-color-scheme: light)", color: "#f4f1ea" },
+  ],
   width: "device-width",
   initialScale: 1,
 };
@@ -60,43 +55,36 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html
-      lang="en"
-      suppressHydrationWarning
-      className={`${spaceGrotesk.variable} ${jetbrainsMono.variable} ${plusJakartaSans.variable}`}
-    >
+    <html lang="en" data-theme="dark" suppressHydrationWarning>
       <head>
-        {/* Automatically purge stale service workers and PWA caches on localhost */}
         <script
           dangerouslySetInnerHTML={{
             __html: `
-              if (typeof window !== 'undefined') {
-                if ('serviceWorker' in navigator) {
-                  navigator.serviceWorker.getRegistrations().then(function(registrations) {
-                    for (var r of registrations) {
-                      r.unregister();
-                      console.log('Purged stale service worker:', r);
-                    }
-                  });
-                }
-                if ('caches' in window) {
-                  caches.keys().then(function(keys) {
-                    for (var k of keys) {
-                      caches.delete(k);
-                      console.log('Purged stale cache:', k);
-                    }
-                  });
-                }
-              }
+              (function() {
+                try {
+                  var saved = localStorage.getItem('ps-theme');
+                  if (saved === 'light' || saved === 'dark') {
+                    document.documentElement.setAttribute('data-theme', saved);
+                  }
+                  if ('serviceWorker' in navigator) {
+                    navigator.serviceWorker.getRegistrations().then(function(regs) {
+                      for (var r of regs) r.unregister();
+                    });
+                  }
+                } catch (e) {}
+              })();
             `,
           }}
         />
       </head>
-      <body suppressHydrationWarning className="antialiased min-h-screen">
+      <body
+        suppressHydrationWarning
+        className="antialiased min-h-dvh bg-[var(--bg)] text-[var(--text)] selection:bg-[#3ccf65] selection:text-[#11100f]"
+      >
         <noscript>
           <style>{`.reveal { opacity: 1 !important; transform: none !important; }`}</style>
         </noscript>
-        {children}
+        <SiteProvider>{children}</SiteProvider>
       </body>
     </html>
   );
