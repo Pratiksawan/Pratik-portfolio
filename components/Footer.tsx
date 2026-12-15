@@ -231,95 +231,105 @@ export default function Footer() {
         </div>
       </div>
 
-      {/* Narrow Centered Editorial Footer (matches amajaying.com v2-footer: ~580px width) */}
-      <div className="mx-auto mt-16 max-w-[580px] px-5 text-xs text-[var(--text-2)]">
-        <div className="grid grid-cols-1 gap-8 sm:grid-cols-12">
-          {/* Left Meta + Switches */}
-          <div className="space-y-3 sm:col-span-6">
-            <div className="flex flex-wrap items-center gap-2 text-[12px]">
-              <span className="num text-[var(--text-2)]">Navi Mumbai · {istTime}</span>
-              <span className="text-[var(--text-3)]">© 2026</span>
-              <span className="text-[var(--text-3)]">·</span>
+      {/* Aligned Editorial Footer matching CTA Container Width & Clean Mobile Symmetry */}
+      <div className="mx-auto mt-14 max-w-[1040px] px-5 text-xs text-[var(--text-2)] sm:px-8">
+        <div className="border-t border-[var(--line)] pt-10">
+          <div className="grid grid-cols-1 gap-8 sm:grid-cols-12">
+            {/* Left Meta + Switches (centered on mobile, left-aligned on tablet/desktop) */}
+            <div className="flex flex-col items-center space-y-3 text-center sm:col-span-6 sm:items-start sm:text-left">
+              <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-[12px] sm:justify-start">
+                <span className="num whitespace-nowrap text-[var(--text-2)]">
+                  Navi Mumbai · {istTime}
+                </span>
 
-              <Dialog
-                onOpenChange={(open) => {
-                  if (open) unlockEgg("colophon");
-                }}
-              >
-                <DialogTrigger asChild>
-                  <button
-                    type="button"
-                    onClick={() => playTactileClick(soundEnabled)}
-                    className={`rounded underline decoration-[var(--line-2)] underline-offset-4 transition-colors hover:text-[var(--text)] ${FOCUS_RING}`}
+                <span className="inline-flex items-center gap-2 whitespace-nowrap">
+                  <span aria-hidden="true" className="hidden text-[var(--text-3)] sm:inline">
+                    ·
+                  </span>
+                  <span className="text-[var(--text-3)]">© 2026</span>
+                  <span aria-hidden="true" className="text-[var(--text-3)]">
+                    ·
+                  </span>
+                  <Dialog
+                    onOpenChange={(open) => {
+                      if (open) unlockEgg("colophon");
+                    }}
                   >
-                    v3 · edition ’26
-                  </button>
-                </DialogTrigger>
-                <DialogContent className="max-w-md p-6">
-                  <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <DialogTitle>Colophon · Edition ’26</DialogTitle>
-                      <DialogDescription className="mt-1">
-                        Set in Hanken Grotesk &amp; JetBrains Mono. Built with Next.js 15, Radix Primitives &amp; Framer Motion.
-                      </DialogDescription>
-                    </div>
-                    <DialogClose asChild>
+                    <DialogTrigger asChild>
                       <button
                         type="button"
-                        className={`rounded-full border border-[var(--line-2)] px-2.5 py-1 font-mono text-[11px] text-[var(--text-2)] hover:text-[var(--text)] ${FOCUS_RING}`}
+                        onClick={() => playTactileClick(soundEnabled)}
+                        className={`rounded underline decoration-[var(--line-2)] underline-offset-4 transition-colors hover:text-[var(--text)] ${FOCUS_RING}`}
                       >
-                        Esc
+                        v3 · edition ’26
                       </button>
-                    </DialogClose>
-                  </div>
-                  <div className="mt-4 space-y-2.5 font-mono text-xs text-[var(--text-2)]">
-                    <p>
-                      <strong className="text-[var(--text)]">Sound synthesis:</strong> Web Audio clicks synthesized live, zero external audio assets.
-                    </p>
-                    <p>
-                      <strong className="text-[var(--text)]">Shortcuts:</strong> Press <kbd>Ctrl+K</kbd> anywhere or hold <kbd>Alt</kbd> for CAD redlines.
-                    </p>
-                    <p>
-                      <strong className="text-[var(--text)]">
-                        Secrets found ({discoveredEggs.length}/{TOTAL_EASTER_EGGS}):
-                      </strong>{" "}
-                      {discoveredEggs.join(", ")}
-                    </p>
-                  </div>
-                </DialogContent>
-              </Dialog>
+                    </DialogTrigger>
+                    <DialogContent className="max-w-md p-6">
+                      <div className="flex items-start justify-between gap-2">
+                        <div>
+                          <DialogTitle>Colophon · Edition ’26</DialogTitle>
+                          <DialogDescription className="mt-1">
+                            Set in Hanken Grotesk &amp; JetBrains Mono. Built with Next.js 15, Radix Primitives &amp; Framer Motion.
+                          </DialogDescription>
+                        </div>
+                        <DialogClose asChild>
+                          <button
+                            type="button"
+                            className={`rounded-full border border-[var(--line-2)] px-2.5 py-1 font-mono text-[11px] text-[var(--text-2)] hover:text-[var(--text)] ${FOCUS_RING}`}
+                          >
+                            Esc
+                          </button>
+                        </DialogClose>
+                      </div>
+                      <div className="mt-4 space-y-2.5 font-mono text-xs text-[var(--text-2)]">
+                        <p>
+                          <strong className="text-[var(--text)]">Sound synthesis:</strong> Web Audio clicks synthesized live, zero external audio assets.
+                        </p>
+                        <p>
+                          <strong className="text-[var(--text)]">Shortcuts:</strong> Press <kbd>Ctrl+K</kbd> anywhere or hold <kbd>Alt</kbd> for CAD redlines.
+                        </p>
+                        <p>
+                          <strong className="text-[var(--text)]">
+                            Secrets found ({discoveredEggs.length}/{TOTAL_EASTER_EGGS}):
+                          </strong>{" "}
+                          {discoveredEggs.join(", ")}
+                        </p>
+                      </div>
+                    </DialogContent>
+                  </Dialog>
+                </span>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-center gap-2 pt-0.5 text-[11px] sm:justify-start">
+                <button
+                  type="button"
+                  onClick={toggleSound}
+                  className={`inline-flex items-center gap-1.5 rounded-full border border-[var(--line)] bg-[var(--bg-elev)] px-2.5 py-1 text-[var(--text-2)] transition-colors hover:text-[var(--text)] ${FOCUS_RING}`}
+                >
+                  {soundEnabled ? <Volume2 size={10} className="text-[var(--live)]" /> : <VolumeX size={10} />}
+                  <span>sounds {soundEnabled ? "on" : "off"}</span>
+                </button>
+
+                <span className="num inline-flex items-center gap-1 text-[var(--text-3)]">
+                  <Sparkles size={10} /> {discoveredEggs.length}/{TOTAL_EASTER_EGGS}
+                </span>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    playTactileClick(soundEnabled, 880);
+                    window.scrollTo({ top: 0, behavior: "smooth" });
+                  }}
+                  className={`inline-flex items-center gap-1 rounded-full border border-[var(--line)] bg-[var(--bg-elev)] px-2.5 py-1 text-[var(--text-2)] transition-colors hover:border-[var(--live)] hover:text-[var(--live)] ${FOCUS_RING}`}
+                >
+                  <ArrowUp size={10} />
+                  <span>top</span>
+                </button>
+              </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2 pt-0.5 text-[11px]">
-              <button
-                type="button"
-                onClick={toggleSound}
-                className={`inline-flex items-center gap-1.5 rounded-full border border-[var(--line)] bg-[var(--bg-elev)] px-2.5 py-1 text-[var(--text-2)] transition-colors hover:text-[var(--text)] ${FOCUS_RING}`}
-              >
-                {soundEnabled ? <Volume2 size={10} className="text-[var(--live)]" /> : <VolumeX size={10} />}
-                <span>sounds {soundEnabled ? "on" : "off"}</span>
-              </button>
-
-              <span className="num inline-flex items-center gap-1 text-[var(--text-3)]">
-                <Sparkles size={10} /> {discoveredEggs.length}/{TOTAL_EASTER_EGGS}
-              </span>
-
-              <button
-                type="button"
-                onClick={() => {
-                  playTactileClick(soundEnabled, 880);
-                  window.scrollTo({ top: 0, behavior: "smooth" });
-                }}
-                className={`inline-flex items-center gap-1 rounded-full border border-[var(--line)] bg-[var(--bg-elev)] px-2.5 py-1 text-[var(--text-2)] transition-colors hover:border-[var(--live)] hover:text-[var(--live)] ${FOCUS_RING}`}
-              >
-                <ArrowUp size={10} />
-                <span>top</span>
-              </button>
-            </div>
-          </div>
-
-          {/* Right Link Columns: Site & Elsewhere */}
-          <div className="grid grid-cols-2 gap-6 sm:col-span-6">
+            {/* Right Link Columns: Site & Elsewhere (centered symmetry on mobile, clean grid on tablet/desktop) */}
+            <div className="mx-auto grid w-full max-w-[290px] grid-cols-2 justify-items-center gap-8 text-center sm:col-span-6 sm:mx-0 sm:max-w-none sm:justify-items-start sm:text-left">
             <div>
               <span className="block text-[11px] font-medium text-[var(--text-3)]">
                 Site
@@ -426,6 +436,7 @@ export default function Footer() {
                   </a>
                 </li>
               </ul>
+            </div>
             </div>
           </div>
         </div>

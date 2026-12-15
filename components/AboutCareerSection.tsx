@@ -148,9 +148,15 @@ export default function AboutCareerSection() {
           {/* Education Row */}
           <div className="grid grid-cols-1 gap-2 py-7 sm:grid-cols-12 sm:gap-6">
             <div className="sm:col-span-3">
-              <span className="num font-mono text-xs tabular-nums text-[var(--text-3)]">
-                2018 — 2021
-              </span>
+              <div className="flex items-center gap-2">
+                <span
+                  aria-hidden="true"
+                  className="inline-block size-2 shrink-0 border border-[var(--line-2)]"
+                />
+                <span className="num font-mono text-xs tabular-nums text-[var(--text-3)]">
+                  2018 — 2021
+                </span>
+              </div>
             </div>
             <div className="sm:col-span-9">
               <h3 className="font-display text-lg font-bold tracking-tight text-[var(--text)]">

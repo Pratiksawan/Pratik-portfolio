@@ -277,24 +277,24 @@ export default function LaserPrinterStage({
         {/* Z-35: Frame-Accurate Glass OLED Display Window */}
         <div
           aria-live="polite"
-          className="pointer-events-none absolute left-[70.4%] top-[30.2%] z-[35] flex h-[10.4%] w-[18.8%] flex-col justify-between overflow-hidden rounded-[4px] bg-[#090807]/85 px-1.5 py-1 font-mono text-[7px] leading-tight tracking-wider text-[#f5dbb6] shadow-[inset_0_1px_6px_rgba(0,0,0,0.9)] sm:px-2.5 sm:py-1.5 sm:text-[9px]"
+          className="pointer-events-none absolute left-[70.4%] top-[30.2%] z-[35] flex h-[10.4%] w-[18.8%] flex-col justify-between overflow-hidden rounded-[4px] bg-[#090807]/85 px-1 py-0.5 font-mono text-[5.6px] leading-none tracking-wider text-[#f5dbb6] shadow-[inset_0_1px_6px_rgba(0,0,0,0.9)] min-[420px]:px-1.5 min-[420px]:py-1 min-[420px]:text-[6.8px] sm:px-2.5 sm:py-1.5 sm:text-[9px]"
           style={{
             transform: "perspective(500px) rotateX(9deg)",
           }}
         >
-          <div className="flex items-center justify-between gap-1 font-bold">
+          <div className="flex items-center justify-between gap-1 whitespace-nowrap font-bold">
             <span
-              className={
+              className={`whitespace-nowrap ${
                 isDone
                   ? "text-[#3ccf65]"
                   : isPowering
                     ? "text-[#f59e0b]"
                     : "text-[#f5dbb6]"
-              }
+              }`}
             >
               {isPowering ? "READY..." : isPrinting ? "PRINTING" : "DONE ✓"}
             </span>
-            <span className="num shrink-0 tabular-nums text-[#3ccf65]">
+            <span className="num shrink-0 whitespace-nowrap tabular-nums text-[#3ccf65]">
               {isDone ? "2P A4" : `${livePercent}%`}
             </span>
           </div>

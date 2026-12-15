@@ -257,25 +257,29 @@ export default function ResumePage() {
             )}
           </button>
 
-          <div className="flex flex-wrap items-center justify-center gap-3 font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--text-3)]">
-            <span>2 PAGES · A4 · UPDATED 2026</span>
-            <span aria-hidden="true">·</span>
-            <a
-              href={RESUME_DATA.resumePdf}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 underline decoration-[var(--line-2)] underline-offset-4 transition-colors hover:text-[var(--text)]"
-            >
-              <span>Open raw PDF</span>
-              <ExternalLink size={10} />
-            </a>
-            <span aria-hidden="true">·</span>
-            <Link
-              href="/#work"
-              className="underline decoration-[var(--line-2)] underline-offset-4 transition-colors hover:text-[var(--text)]"
-            >
-              Back to work
-            </Link>
+          <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5 font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--text-3)]">
+            <span className="w-full text-center sm:w-auto">2 PAGES · A4 · UPDATED 2026</span>
+            <span aria-hidden="true" className="hidden sm:inline">
+              ·
+            </span>
+            <span className="inline-flex items-center gap-3">
+              <a
+                href={RESUME_DATA.resumePdf}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 underline decoration-[var(--line-2)] underline-offset-4 transition-colors hover:text-[var(--text)]"
+              >
+                <span>Open raw PDF</span>
+                <ExternalLink size={10} />
+              </a>
+              <span aria-hidden="true">·</span>
+              <Link
+                href="/#work"
+                className="underline decoration-[var(--line-2)] underline-offset-4 transition-colors hover:text-[var(--text)]"
+              >
+                Back to work
+              </Link>
+            </span>
           </div>
         </div>
       </main>

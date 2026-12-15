@@ -246,7 +246,7 @@ export default function HeroAmajaying() {
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-            className="inline-flex items-center gap-2 rounded-full border border-[#f5dbb6]/25 bg-black/45 px-3.5 py-1.5 text-xs text-[#f5dbb6] backdrop-blur-md"
+            className="inline-flex max-w-full items-center gap-2 rounded-full border border-[#f5dbb6]/25 bg-black/45 px-3 py-1 text-[11px] text-[#f5dbb6] backdrop-blur-md sm:px-3.5 sm:py-1.5 sm:text-xs"
           >
             <motion.span
               aria-hidden="true"
