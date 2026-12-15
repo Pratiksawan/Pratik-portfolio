@@ -1,9 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion } from "motion/react";
+import gsap from "gsap";
+import { useGSAP } from "@gsap/react";
 import { Menu, Moon, Sun, X } from "lucide-react";
 import { useSite } from "@/components/SiteContext";
 import {
@@ -25,6 +27,7 @@ const FOCUS_RING =
 
 export default function Header() {
   const pathname = usePathname();
+  const router = useRouter();
   const {
     mounted,
     theme,
@@ -36,9 +39,42 @@ export default function Header() {
     navigateHomeHash,
   } = useSite();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [hoveredNav, setHoveredNav] = useState<string | null>(null);
   const headerRef = useRef<HTMLElement>(null);
+  const logoStrokeRef = useRef<SVGPathElement>(null);
 
   const isResume = pathname === "/resume";
+
+  // Kedar-style continuous 7s vector monogram stroke-trim loop via GSAP
+  useGSAP(
+    () => {
+      const path = logoStrokeRef.current;
+      if (!path) return;
+      const len = path.getTotalLength();
+      const mm = gsap.matchMedia();
+      mm.add("(prefers-reduced-motion: no-preference)", () => {
+        gsap.set(path, { strokeDasharray: len, strokeDashoffset: 0 });
+        const tl = gsap.timeline({ repeat: -1, repeatDelay: 1.8 });
+        tl.to(path, {
+          strokeDashoffset: -len,
+          duration: 1.35,
+          ease: "power3.inOut",
+        })
+          .set(path, { strokeDashoffset: len })
+          .to(path, {
+            strokeDashoffset: 0,
+            duration: 1.55,
+            ease: "power3.inOut",
+          });
+      });
+    },
+    { scope: headerRef },
+  );
+
+  useEffect(() => {
+    router.prefetch("/resume");
+    router.prefetch("/");
+  }, [router]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -81,56 +117,146 @@ export default function Header() {
     >
       {/* Centered Floating Capsule Navbar (amajaying.com exact structure) */}
       <div className="pointer-events-auto flex items-center gap-0.5 rounded-full border border-[var(--line-2)] bg-[var(--surface-elev-95)] px-2.5 py-1.5 shadow-[0_14px_38px_-12px_rgba(0,0,0,0.45)] backdrop-blur-xl">
-        {/* Stacked Personal Brand Monogram */}
+        {/* Pill-Framed Kinetic Vector Monogram + Stacked Brand Signature (GSAP + Motion) */}
         <Link
           href="/"
           onClick={(e) => handleLinkClick(e, "/")}
-          className={`group flex flex-col justify-center rounded-full px-2.5 py-0.5 text-[var(--text)] transition-opacity hover:opacity-85 ${FOCUS_RING}`}
+          className={`group relative flex items-center gap-2 rounded-full px-2 py-0.5 text-[var(--text)] ${FOCUS_RING}`}
           aria-label="Pratik Sawant home"
         >
-          <span className="font-mono text-[8px] font-medium uppercase leading-none tracking-[0.06em] text-[var(--text-3)]">
-            dev
+          {/* Compact pill-framed vector P emblem with continuous GSAP stroke-trim loop */}
+          <span
+            aria-hidden="true"
+            className="relative flex h-6 w-8 shrink-0 items-center justify-center rounded-full border border-[var(--line-2)] bg-[var(--bg-sunk)] transition-colors duration-300 group-hover:border-[var(--live)]"
+          >
+            <svg viewBox="0 0 28 20" className="h-3.5 w-5" fill="none">
+              {/* Subtle guide baseline */}
+              <path
+                d="M7 16V4H16.5C19 4 20.5 5.4 20.5 7.6C20.5 9.8 19 11.2 16.5 11.2H10.5"
+                stroke="var(--line-2)"
+                strokeWidth="2.1"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+              {/* Active GSAP-traced vector path */}
+              <path
+                ref={logoStrokeRef}
+                d="M7 16V4H16.5C19 4 20.5 5.4 20.5 7.6C20.5 9.8 19 11.2 16.5 11.2H10.5"
+                stroke="var(--live)"
+                strokeWidth="2.1"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+              {/* Bezier vertex anchor squares */}
+              <rect x="5.5" y="2.5" width="2.6" height="2.6" fill="var(--text)" />
+              <rect x="5.5" y="14.5" width="2.6" height="2.6" fill="var(--live)" />
+            </svg>
           </span>
-          <span className="flex items-center gap-0.5 font-display text-[15px] font-extrabold leading-[0.95] tracking-[-0.04em] text-[var(--text)]">
-            <span>pratik</span>
-            <span className="mt-1 inline-block size-1.5 rounded-full bg-[var(--text)]" aria-hidden="true" />
+
+          <span className="relative flex flex-col justify-center">
+            <span className="font-mono text-[8px] font-medium uppercase leading-none tracking-[0.06em] text-[var(--text-3)] transition-all duration-300 group-hover:tracking-[0.14em] group-hover:text-[var(--live)]">
+              dev
+            </span>
+            <span className="relative flex items-center gap-0.5 font-display text-[15px] font-extrabold leading-[0.95] tracking-[-0.04em] text-[var(--text)]">
+              <motion.span
+                initial={{ opacity: 0, y: 3 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+              >
+                pratik
+              </motion.span>
+              <span className="relative mt-1 flex size-2 items-center justify-center" aria-hidden="true">
+                <span className="absolute inset-0 rounded-full bg-[var(--live)] opacity-0 transition-transform duration-500 group-hover:scale-150 group-hover:opacity-35" />
+                <motion.span
+                  initial={{ scale: 0 }}
+                  animate={{ scale: 1 }}
+                  transition={{ type: "spring", stiffness: 460, damping: 18, delay: 0.16 }}
+                  className="relative inline-block size-1.5 rounded-full bg-[var(--live)] transition-transform duration-300 group-hover:scale-125"
+                />
+              </span>
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute -bottom-1 left-0 h-[1.5px] w-full origin-left scale-x-0 rounded-full bg-gradient-to-r from-[var(--live)] via-[var(--live)] to-transparent transition-transform duration-300 ease-out group-hover:scale-x-100"
+              />
+            </span>
           </span>
         </Link>
 
-        {/* Desktop Links */}
+        {/* Desktop Links with Motion layoutId Sliding Pill & 4-step Stepped Pixel Icons */}
         <nav
           aria-label="Primary navigation"
-          className="hidden md:flex items-center gap-0.5 text-[13px] font-medium"
+          onMouseLeave={() => setHoveredNav(null)}
+          className="only-md-up flex items-center gap-0.5 text-[13px] font-medium"
         >
-          {NAV_ITEMS.map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              onClick={(e) => handleLinkClick(e, item.href)}
-              className={`rounded-full px-3 py-1 text-[var(--text-2)] transition-colors hover:bg-[var(--ink-5)] hover:text-[var(--text)] ${FOCUS_RING}`}
-            >
-              {item.label}
-            </Link>
-          ))}
+          {NAV_ITEMS.map((item) => {
+            const isHighlighted = hoveredNav === item.href;
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                onMouseEnter={() => setHoveredNav(item.href)}
+                onClick={(e) => handleLinkClick(e, item.href)}
+                className={`group/nav relative inline-flex items-center gap-1.5 rounded-full px-3 py-1 transition-colors ${
+                  isHighlighted ? "text-[var(--text)]" : "text-[var(--text-2)] hover:text-[var(--text)]"
+                } ${FOCUS_RING}`}
+              >
+                {isHighlighted && (
+                  <motion.span
+                    layoutId="header-nav-pill"
+                    transition={{ duration: 0.42, ease: [0.65, 0, 0.35, 1] }}
+                    className="pointer-events-none absolute inset-0 rounded-full bg-[var(--ink-10)] ring-1 ring-inset ring-[var(--line)]"
+                    aria-hidden="true"
+                  />
+                )}
+                <motion.svg
+                  aria-hidden="true"
+                  viewBox="0 0 12 12"
+                  className="relative z-10 size-2.5 text-[var(--text-3)] transition-colors group-hover/nav:text-[var(--live)]"
+                  animate={isHighlighted ? { rotate: 90 } : { rotate: 0 }}
+                  transition={{ duration: 0.36, ease: "linear" }}
+                  fill="currentColor"
+                >
+                  <rect x="1" y="1" width="3" height="3" />
+                  <rect x="8" y="1" width="3" height="3" />
+                  <rect x="1" y="8" width="3" height="3" />
+                  <rect x="8" y="8" width="3" height="3" opacity="0.45" />
+                </motion.svg>
+                <span className="relative z-10">{item.label}</span>
+              </Link>
+            );
+          })}
 
           <Link
             href="/resume"
+            prefetch={true}
+            onMouseEnter={() => {
+              setHoveredNav("/resume");
+              router.prefetch("/resume");
+            }}
             onClick={(e) => handleLinkClick(e, "/resume")}
             aria-current={isResume ? "page" : undefined}
-            className={`rounded-full px-3 py-1 transition-colors ${FOCUS_RING} ${
-              isResume
-                ? "bg-[var(--ink-12)] font-semibold text-[var(--text)] ring-1 ring-inset ring-[var(--line-2)]"
-                : "text-[var(--text-2)] hover:bg-[var(--ink-5)] hover:text-[var(--text)]"
+            className={`group/nav relative inline-flex items-center gap-1.5 rounded-full px-3 py-1 transition-colors ${FOCUS_RING} ${
+              isResume || hoveredNav === "/resume"
+                ? "font-semibold text-[var(--text)]"
+                : "text-[var(--text-2)] hover:text-[var(--text)]"
             }`}
           >
-            Resume
+            {(hoveredNav === "/resume" || (isResume && hoveredNav === null)) && (
+              <motion.span
+                layoutId="header-nav-pill"
+                transition={{ duration: 0.42, ease: [0.65, 0, 0.35, 1] }}
+                className="pointer-events-none absolute inset-0 rounded-full bg-[var(--ink-12)] ring-1 ring-inset ring-[var(--line-2)]"
+                aria-hidden="true"
+              />
+            )}
+            <span className="relative z-10">Resume</span>
           </Link>
         </nav>
 
         {/* Mobile Concise Links */}
         <nav
           aria-label="Mobile quick links"
-          className="flex items-center gap-0.5 text-xs font-medium md:hidden"
+          className="only-below-md flex items-center gap-0.5 text-xs font-medium"
         >
           <Link
             href="/#work"
@@ -141,6 +267,7 @@ export default function Header() {
           </Link>
           <Link
             href="/resume"
+            prefetch={true}
             onClick={(e) => handleLinkClick(e, "/resume")}
             aria-current={isResume ? "page" : undefined}
             className={`rounded-full px-2.5 py-1 ${FOCUS_RING} ${
@@ -154,7 +281,7 @@ export default function Header() {
         </nav>
 
         <span
-          className="mx-1 hidden h-4 w-px bg-[var(--line-2)] sm:block"
+          className="only-sm-up mx-1 block h-4 w-px bg-[var(--line-2)]"
           aria-hidden="true"
         />
 
@@ -168,7 +295,7 @@ export default function Header() {
                 setCommandOpen(true);
               }}
               aria-label="Open command menu"
-              className={`hidden sm:inline-flex items-center gap-1 rounded-full px-2.5 py-1 font-mono text-[11px] font-medium text-[var(--text-3)] transition-colors hover:bg-[var(--ink-5)] hover:text-[var(--text)] ${FOCUS_RING}`}
+              className={`only-sm-up inline-flex items-center gap-1 rounded-full px-2.5 py-1 font-mono text-[11px] font-medium text-[var(--text-3)] transition-colors hover:bg-[var(--ink-5)] hover:text-[var(--text)] ${FOCUS_RING}`}
             >
               <span>Ctrl</span>
               <span className="rounded border border-[var(--line-2)] px-1 py-px text-[10px] leading-none text-[var(--text-2)]">
@@ -246,7 +373,7 @@ export default function Header() {
           }}
           aria-label={menuOpen ? "Close menu" : "Open menu"}
           aria-expanded={menuOpen}
-          className={`flex size-8 items-center justify-center rounded-full border border-[var(--line-2)] bg-[var(--bg-sunk)] text-[var(--text-2)] transition-colors hover:text-[var(--text)] md:hidden ${FOCUS_RING}`}
+          className={`only-below-md flex size-8 items-center justify-center rounded-full border border-[var(--line-2)] bg-[var(--bg-sunk)] text-[var(--text-2)] transition-colors hover:text-[var(--text)] ${FOCUS_RING}`}
         >
           {menuOpen ? <X size={14} /> : <Menu size={14} />}
         </button>
@@ -260,7 +387,7 @@ export default function Header() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -6, scale: 0.97 }}
             transition={{ duration: 0.16 }}
-            className="pointer-events-auto mt-2 w-full max-w-xs rounded-2xl border border-[var(--line-2)] bg-[var(--surface-elev-95)] p-3 shadow-2xl backdrop-blur-xl md:hidden"
+            className="only-below-md pointer-events-auto mt-2 w-full max-w-xs rounded-2xl border border-[var(--line-2)] bg-[var(--surface-elev-95)] p-3 shadow-2xl backdrop-blur-xl"
           >
             <div className="grid grid-cols-2 gap-1.5 font-sans text-xs">
               {NAV_ITEMS.map((item) => (

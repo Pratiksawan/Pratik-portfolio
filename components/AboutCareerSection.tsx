@@ -1,29 +1,78 @@
 "use client";
 
 import Link from "next/link";
+import { useRef, useState } from "react";
+import { motion, useInView } from "motion/react";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { useGSAP } from "@gsap/react";
+import NumberFlow from "@number-flow/react";
 import { ArrowUpRight, Bot } from "lucide-react";
 import { useSite } from "@/components/SiteContext";
 import { RESUME_DATA } from "@/data/resume";
 import { playTactileClick } from "@/lib/sound";
 
+gsap.registerPlugin(ScrollTrigger);
+
 export default function AboutCareerSection() {
   const { soundEnabled, setAgentMode } = useSite();
+  const sectionRef = useRef<HTMLElement>(null);
+  const headingRef = useRef<HTMLDivElement>(null);
+  const topLineRef = useRef<HTMLDivElement>(null);
+  const inView = useInView(headingRef, { once: true, amount: 0.4 });
+  const [yearsExp] = useState(4);
+
+  useGSAP(
+    () => {
+      const rule = topLineRef.current;
+      if (!rule) return;
+      const mm = gsap.matchMedia();
+      mm.add("(prefers-reduced-motion: no-preference)", () => {
+        gsap.fromTo(
+          rule,
+          { scaleX: 0, transformOrigin: "left center" },
+          {
+            scaleX: 1,
+            duration: 0.85,
+            ease: "power3.out",
+            scrollTrigger: {
+              trigger: rule,
+              start: "top 88%",
+              once: true,
+            },
+          },
+        );
+      });
+    },
+    { scope: sectionRef },
+  );
 
   return (
     <section
+      ref={sectionRef}
       id="about"
       className="scroll-mt-24 border-t border-[var(--line)] py-20 sm:py-28"
     >
       <div className="mx-auto max-w-[1040px] px-5 sm:px-8">
-        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-          <h2 className="font-display text-4xl font-bold leading-[1.06] tracking-[-0.03em] sm:text-[3.1rem]">
-            <span className="text-[var(--text)]">Experience </span>
-            <span className="text-[var(--text-3)]">&amp; stack.</span>
-          </h2>
+        <div
+          ref={headingRef}
+          className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end"
+        >
+          <div className="flex flex-wrap items-center gap-3">
+            <h2 className="font-display text-4xl font-bold leading-[1.06] tracking-[-0.03em] sm:text-[3.1rem]">
+              <span className="text-[var(--text)]">Experience </span>
+              <span className="text-[var(--text-3)]">&amp; stack.</span>
+            </h2>
+            <span className="num inline-flex items-baseline gap-0.5 rounded-full border border-[var(--line)] bg-[var(--bg-elev)] px-3 py-1 font-mono text-xs font-semibold text-[var(--live)]">
+              <NumberFlow value={inView ? yearsExp : 1} />
+              <span>+ yrs</span>
+            </span>
+          </div>
 
           <div className="flex flex-wrap items-center gap-4 text-[13px] font-medium">
             <Link
               href="/resume"
+              prefetch={true}
               onClick={() => playTactileClick(soundEnabled)}
               className="inline-flex items-center gap-1 rounded-sm text-[var(--text)] underline decoration-[var(--line-2)] underline-offset-4 transition-colors hover:text-[var(--live)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--live)]"
             >
@@ -45,25 +94,41 @@ export default function AboutCareerSection() {
           </div>
         </div>
 
-        {/* Hairline Date-on-Left Experience Table (amajaying.com /resume grammar) */}
-        <div className="mt-12 divide-y divide-[var(--line)] border-y border-[var(--line)]">
-          {RESUME_DATA.experiences.map((exp) => (
-            <div
+        {/* Hairline Date-on-Left Experience Table with GSAP rule draw & Kedar square-anchor hover */}
+        <div className="relative mt-12 divide-y divide-[var(--line)] border-b border-[var(--line)]">
+          <div
+            ref={topLineRef}
+            aria-hidden="true"
+            className="absolute inset-x-0 top-0 h-px bg-[var(--line-2)]"
+          />
+          {RESUME_DATA.experiences.map((exp, idx) => (
+            <motion.div
               key={exp.company}
-              className="grid grid-cols-1 gap-2 py-7 sm:grid-cols-12 sm:gap-6"
+              initial={{ opacity: 0, y: 12 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.2 }}
+              transition={{ duration: 0.42, delay: idx * 0.06, ease: [0.22, 1, 0.36, 1] }}
+              whileHover={{ x: 6, transition: { duration: 0.24, ease: [0.2, 0.8, 0.2, 1] } }}
+              className="group grid grid-cols-1 gap-2 py-7 sm:grid-cols-12 sm:gap-6"
             >
               <div className="sm:col-span-3">
-                <span className="num font-mono text-xs tabular-nums text-[var(--text-3)]">
-                  {exp.period}
-                </span>
-                <span className="mt-0.5 block font-mono text-[11px] text-[var(--text-3)]">
+                <div className="flex items-center gap-2">
+                  <span
+                    aria-hidden="true"
+                    className="inline-block size-2 shrink-0 border border-[var(--line-2)] transition-all duration-300 group-hover:rotate-45 group-hover:border-[var(--live)] group-hover:bg-[var(--live)]"
+                  />
+                  <span className="num font-mono text-xs tabular-nums text-[var(--text-3)] transition-colors group-hover:text-[var(--text)]">
+                    {exp.period}
+                  </span>
+                </div>
+                <span className="mt-1 block pl-4 font-mono text-[11px] text-[var(--text-3)]">
                   {exp.location}
                 </span>
               </div>
 
               <div className="sm:col-span-9">
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <h3 className="font-display text-lg font-bold tracking-tight text-[var(--text)]">
+                  <h3 className="font-display text-lg font-bold tracking-tight text-[var(--text)] transition-colors group-hover:text-[var(--live)]">
                     {exp.role}{" "}
                     <span className="font-normal text-[var(--text-2)]">
                       · {exp.company}
@@ -77,7 +142,7 @@ export default function AboutCareerSection() {
                   {exp.points.slice(0, 2).join(" · ")}
                 </p>
               </div>
-            </div>
+            </motion.div>
           ))}
 
           {/* Education Row */}

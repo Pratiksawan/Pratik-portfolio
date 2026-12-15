@@ -50,6 +50,89 @@ export function playSwitchThock(enabled = true): void {
 }
 
 /**
+ * Soft relay click + motor spool hum when the résumé printer powers up.
+ */
+export function playPrinterPowerUp(enabled = true): void {
+  if (!enabled) return;
+  try {
+    const ctx = getAudioContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+
+    // Relay switch latch
+    playTactileClick(true, 520);
+
+    // Gentle brushless motor spin-up hum (low-pass filtered triangle)
+    const filter = ctx.createBiquadFilter();
+    filter.type = "lowpass";
+    filter.frequency.setValueAtTime(180, now);
+    filter.frequency.exponentialRampToValueAtTime(420, now + 0.45);
+    filter.frequency.exponentialRampToValueAtTime(220, now + 0.72);
+
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(0.045, now + 0.14);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.75);
+
+    const osc = ctx.createOscillator();
+    osc.type = "triangle";
+    osc.frequency.setValueAtTime(84, now);
+    osc.frequency.exponentialRampToValueAtTime(142, now + 0.48);
+
+    osc.connect(filter);
+    filter.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.78);
+  } catch {
+    // Ignore audio context blocks in restricted environments
+  }
+}
+
+/**
+ * Crisp micro stepper-roller pulse synced as printed lines feed out of the printer slot.
+ */
+export function playPrinterStepTick(enabled = true, stepRatio = 0.5): void {
+  if (!enabled) return;
+  try {
+    const ctx = getAudioContext();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+
+    const filter = ctx.createBiquadFilter();
+    filter.type = "bandpass";
+    filter.frequency.setValueAtTime(620 + stepRatio * 240, now);
+    filter.Q.setValueAtTime(2.6, now);
+
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.028, now);
+    gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.032);
+
+    const osc = ctx.createOscillator();
+    osc.type = "sawtooth";
+    osc.frequency.setValueAtTime(140 + stepRatio * 40, now);
+    osc.frequency.exponentialRampToValueAtTime(92, now + 0.03);
+
+    osc.connect(filter);
+    filter.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.035);
+  } catch {
+    // Ignore audio context blocks
+  }
+}
+
+/**
+ * Clean dual-tone hardware completion chime once the A4 sheet finishes ejecting.
+ */
+export function playPrinterComplete(enabled = true): void {
+  if (!enabled) return;
+  playTactileClick(true, 760);
+  setTimeout(() => playTactileClick(true, 1020), 65);
+}
+
+/**
  * Multi-stage Arc Reactor switch synthesis:
  * 1) Crisp mechanical latch snap
  * 2) Resonant dual-coil harmonic frequency sweep (up for ignite/light, down for stealth/dark)

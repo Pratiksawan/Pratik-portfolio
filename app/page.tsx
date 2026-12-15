@@ -84,7 +84,7 @@ export default function Home() {
           />
         ) : (
           <>
-            <HeroAmajaying onSelectProject={setSelectedProject} />
+            <HeroAmajaying />
             <WorkShowcase onSelectProject={setSelectedProject} />
             <HowIWorkSection
               onReplaySketch={() => setSketchOpen(true)}

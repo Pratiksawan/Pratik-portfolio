@@ -3,12 +3,15 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { motion } from "motion/react";
+import gsap from "gsap";
+import { useGSAP } from "@gsap/react";
 import {
+  ArrowUp,
   ArrowUpRight,
   Bot,
   Check,
   Download,
-  Ruler,
   Sparkles,
   Volume2,
   VolumeX,
@@ -32,13 +35,8 @@ export default function Footer() {
   const pathname = usePathname();
   const router = useRouter();
   const {
-    mounted,
-    theme,
-    toggleTheme,
     soundEnabled,
     toggleSound,
-    inspectMode,
-    toggleInspectMode,
     agentMode,
     setAgentMode,
     navigateHomeHash,
@@ -49,6 +47,38 @@ export default function Footer() {
   const [copiedEmail, setCopiedEmail] = useState(false);
   const [istTime, setIstTime] = useState("--:-- pm");
   const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const footerRef = useRef<HTMLElement>(null);
+  const apertureOuterRef = useRef<SVGCircleElement>(null);
+  const apertureInnerRef = useRef<SVGGElement>(null);
+
+  // Kedar-style dual-track mechanical aperture dial animated continuously via GSAP
+  useGSAP(
+    () => {
+      const outer = apertureOuterRef.current;
+      const inner = apertureInnerRef.current;
+      if (!outer || !inner) return;
+      const mm = gsap.matchMedia();
+      mm.add("(prefers-reduced-motion: no-preference)", () => {
+        gsap.to(outer, {
+          rotation: 360,
+          transformOrigin: "50% 50%",
+          duration: 24,
+          repeat: -1,
+          ease: "none",
+        });
+        gsap.to(inner, {
+          rotation: -45,
+          scale: 1.09,
+          transformOrigin: "50% 50%",
+          duration: 2.4,
+          repeat: -1,
+          yoyo: true,
+          ease: "sine.inOut",
+        });
+      });
+    },
+    { scope: footerRef },
+  );
 
   useEffect(() => {
     const updateClock = () => {
@@ -104,22 +134,45 @@ export default function Footer() {
 
   return (
     <footer
+      ref={footerRef}
       id="contact"
       className="border-t border-[var(--line)] bg-[var(--bg)] pb-20 pt-20 print:hidden"
     >
-      {/* Closing Centered CTA Card (matches amajaying.com "Thank you. Any questions?") */}
+      {/* Closing Centered CTA Card with Kedar Artboard Crop Marks & GSAP Rotating Aperture */}
       <div className="mx-auto max-w-[1040px] px-5 sm:px-8">
         <div className="relative overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--bg-elev)] px-6 py-14 text-center sm:px-12 sm:py-16">
-          {/* Subtle Decorative Engineer Cursor Pointers */}
-          <span
+          {/* Vector Artboard Corner Brackets */}
+          <span aria-hidden="true" className="pointer-events-none absolute left-4 top-4 size-3 border-l border-t border-[var(--line-2)]" />
+          <span aria-hidden="true" className="pointer-events-none absolute right-4 top-4 size-3 border-r border-t border-[var(--line-2)]" />
+          <span aria-hidden="true" className="pointer-events-none absolute bottom-4 left-4 size-3 border-b border-l border-[var(--line-2)]" />
+          <span aria-hidden="true" className="pointer-events-none absolute bottom-4 right-4 size-3 border-b border-r border-[var(--line-2)]" />
+
+          {/* Dual-layer GSAP Rotating Aperture / Kinetic Dial */}
+          <svg
             aria-hidden="true"
-            className="pointer-events-none absolute left-6 top-6 hidden rounded-full bg-[var(--live-12)] px-2.5 py-0.5 font-mono text-[10px] text-[var(--live)] sm:inline-block"
+            viewBox="0 0 44 44"
+            className="pointer-events-none only-sm-up absolute right-6 top-6 block size-9 text-[var(--live)] opacity-75"
+            fill="none"
           >
-            ↗ Pratik
-          </span>
+            <circle
+              ref={apertureOuterRef}
+              cx="22"
+              cy="22"
+              r="18"
+              stroke="currentColor"
+              strokeWidth="1.2"
+              strokeDasharray="4 4"
+            />
+            <g ref={apertureInnerRef}>
+              <circle cx="22" cy="22" r="9.5" stroke="currentColor" strokeWidth="1.2" opacity="0.65" />
+              <path d="M22 12.5V31.5M12.5 22H31.5" stroke="currentColor" strokeWidth="1" opacity="0.5" />
+            </g>
+          </svg>
+
+          {/* Subtle Decorative Corner Metadata */}
           <span
             aria-hidden="true"
-            className="pointer-events-none absolute bottom-6 right-6 hidden rounded-full bg-[var(--blue-10)] px-2.5 py-0.5 font-mono text-[10px] text-[var(--accent-blue)] sm:inline-block"
+            className="pointer-events-none only-sm-up absolute bottom-6 right-6 inline-block rounded-full bg-[var(--blue-10)] px-2.5 py-0.5 font-mono text-[10px] text-[var(--accent-blue)]"
           >
             Next.js 15
           </span>
@@ -134,10 +187,17 @@ export default function Footer() {
           </p>
 
           <div className="mt-7 flex flex-wrap items-center justify-center gap-2.5">
-            <button
+            <motion.button
               type="button"
               onClick={handleCopyEmail}
-              className={`inline-flex items-center gap-2 rounded-full bg-[var(--text)] px-5 py-2.5 text-[13px] font-semibold text-[var(--bg)] transition-opacity hover:opacity-90 ${FOCUS_RING}`}
+              whileHover={{
+                x: -3,
+                y: -3,
+                boxShadow: "4px 4px 0 var(--live)",
+                transition: { duration: 0.24, ease: [0.2, 0.8, 0.2, 1] },
+              }}
+              whileTap={{ x: 0, y: 0 }}
+              className={`inline-flex items-center gap-2 rounded-full bg-[var(--text)] px-5 py-2.5 text-[13px] font-semibold text-[var(--bg)] ${FOCUS_RING}`}
             >
               {copiedEmail ? (
                 <>
@@ -147,7 +207,7 @@ export default function Footer() {
               ) : (
                 <span>{RESUME_DATA.email}</span>
               )}
-            </button>
+            </motion.button>
 
             <a
               href={RESUME_DATA.linkedin}
@@ -240,30 +300,21 @@ export default function Footer() {
                 <span>sounds {soundEnabled ? "on" : "off"}</span>
               </button>
 
-              <button
-                type="button"
-                onClick={toggleInspectMode}
-                className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 transition-colors ${FOCUS_RING} ${
-                  inspectMode
-                    ? "border-[var(--accent)] bg-[var(--accent-15)] text-[var(--accent)]"
-                    : "border-[var(--line)] bg-[var(--bg-elev)] text-[var(--text-2)] hover:text-[var(--text)]"
-                }`}
-              >
-                <Ruler size={10} />
-                <span>inspect (⌥)</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={(e) => toggleTheme(e)}
-                className={`inline-flex items-center gap-1 rounded-full border border-[var(--line)] bg-[var(--bg-elev)] px-2.5 py-1 text-[var(--text-2)] transition-colors hover:text-[var(--text)] ${FOCUS_RING}`}
-              >
-                <span>{mounted ? (theme === "dark" ? "light" : "dark") : "theme"}</span>
-              </button>
-
               <span className="num inline-flex items-center gap-1 text-[var(--text-3)]">
                 <Sparkles size={10} /> {discoveredEggs.length}/{TOTAL_EASTER_EGGS}
               </span>
+
+              <button
+                type="button"
+                onClick={() => {
+                  playTactileClick(soundEnabled, 880);
+                  window.scrollTo({ top: 0, behavior: "smooth" });
+                }}
+                className={`inline-flex items-center gap-1 rounded-full border border-[var(--line)] bg-[var(--bg-elev)] px-2.5 py-1 text-[var(--text-2)] transition-colors hover:border-[var(--live)] hover:text-[var(--live)] ${FOCUS_RING}`}
+              >
+                <ArrowUp size={10} />
+                <span>top</span>
+              </button>
             </div>
           </div>
 
@@ -304,6 +355,7 @@ export default function Footer() {
                 <li>
                   <Link
                     href="/resume"
+                    prefetch={true}
                     className={`rounded text-[var(--text)] transition-colors hover:text-[var(--live)] ${FOCUS_RING}`}
                   >
                     Résumé

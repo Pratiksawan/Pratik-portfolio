@@ -9,7 +9,8 @@ import React, {
   useState,
 } from "react";
 import { flushSync } from "react-dom";
-import { MotionConfig } from "framer-motion";
+import { MotionConfig as FramerMotionConfig } from "framer-motion";
+import { MotionConfig } from "motion/react";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { playArcReactorSwitch, playTactileClick } from "@/lib/sound";
 
@@ -307,28 +308,30 @@ export function SiteProvider({ children }: { children: React.ReactNode }) {
         unlockEgg,
       }}
     >
-      <MotionConfig reducedMotion="user">
-        <TooltipProvider delayDuration={180}>
-          {arcPulse && (
-            <div
-              key={arcPulse.key}
-              aria-hidden="true"
-              className="arc-shockwave-ring pointer-events-none fixed left-0 top-0 z-[95] rounded-full"
-              style={
-                {
-                  left: `${arcPulse.x}px`,
-                  top: `${arcPulse.y}px`,
-                  "--arc-size": `${Math.ceil(arcPulse.maxRadius * 2)}px`,
-                  "--arc-color": arcPulse.toLight
-                    ? "rgba(56, 189, 248, 0.55)"
-                    : "rgba(60, 207, 101, 0.5)",
-                } as React.CSSProperties
-              }
-            />
-          )}
-          {children}
-        </TooltipProvider>
-      </MotionConfig>
+      <FramerMotionConfig reducedMotion="user">
+        <MotionConfig reducedMotion="user">
+          <TooltipProvider delayDuration={180}>
+            {arcPulse && (
+              <div
+                key={arcPulse.key}
+                aria-hidden="true"
+                className="arc-shockwave-ring pointer-events-none fixed left-0 top-0 z-[95] rounded-full"
+                style={
+                  {
+                    left: `${arcPulse.x}px`,
+                    top: `${arcPulse.y}px`,
+                    "--arc-size": `${Math.ceil(arcPulse.maxRadius * 2)}px`,
+                    "--arc-color": arcPulse.toLight
+                      ? "rgba(56, 189, 248, 0.55)"
+                      : "rgba(60, 207, 101, 0.5)",
+                  } as React.CSSProperties
+                }
+              />
+            )}
+            {children}
+          </TooltipProvider>
+        </MotionConfig>
+      </FramerMotionConfig>
     </SiteContext.Provider>
   );
 }
