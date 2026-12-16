@@ -4,7 +4,6 @@ import { useEffect, useRef, useState } from "react";
 import {
   Database,
   Download,
-  GitBranch,
   History,
   KeyRound,
   Lock,
@@ -67,13 +66,13 @@ export default function AiWorkbench() {
 
   const refreshAuthStatus = async () => {
     try {
-      const res = await fetch("/api/ai/auth", { cache: "no-store" });
+      const res = await fetch("/api/workspace/auth", { cache: "no-store" });
       if (res.ok) {
         const data = (await res.json()) as AiAuthStatus;
         setAuthStatus(data);
       }
     } catch {
-      // Keep safe default locked state if network offline
+      // Keep default locked state when unreachable
     } finally {
       setAuthLoaded(true);
     }
@@ -133,7 +132,7 @@ export default function AiWorkbench() {
     }
     setSessionApiKey("");
     if (authStatus.unlocked) {
-      await fetch("/api/ai/auth", { method: "DELETE" }).catch(() => {});
+      await fetch("/api/workspace/auth", { method: "DELETE" }).catch(() => {});
     }
     await refreshAuthStatus();
   };
@@ -206,10 +205,12 @@ export default function AiWorkbench() {
     const a = document.createElement("a");
     const stamp = new Date().toISOString().slice(0, 10);
     a.href = url;
-    a.download = `pratik-ai-sessions-${stamp}.json`;
+    a.download = `workspace-notes-${stamp}.json`;
     a.click();
     URL.revokeObjectURL(url);
-    setTransferNotice(`Exported ${nonEmpty.length || threads.length} session(s) as JSON.`);
+    setTransferNotice(
+      `Exported ${nonEmpty.length || threads.length} session(s) as JSON.`,
+    );
   };
 
   const handleImportFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -242,209 +243,204 @@ export default function AiWorkbench() {
   };
 
   return (
-    <section className="mx-auto w-full max-w-[1200px] px-4 pb-16 pt-24 sm:px-8 sm:pt-28">
-      {/* Identity Header */}
-      <header className="mb-6 flex flex-col gap-4 border-b border-[var(--line)] pb-6 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <div className="inline-flex flex-wrap items-center gap-2 rounded-full border border-[var(--line-2)] bg-[var(--bg-elev)] px-3 py-1 font-mono text-[11px] text-[var(--text-2)]">
-            <GitBranch size={12} className="text-[var(--live)]" />
-            <span>branch: portfolio-with-ai</span>
-            <span className="text-[var(--text-3)]">·</span>
-            <span>OpenAI Workbench</span>
+    <section
+      id="notes"
+      className="scroll-mt-24 border-t border-[var(--line)] py-16 sm:py-20"
+    >
+      <div className="mx-auto max-w-[1040px] px-5 sm:px-8">
+        {!authLoaded ? (
+          <div className="mx-auto max-w-md rounded-2xl border border-[var(--line)] bg-[var(--bg-elev)] p-6 text-center font-mono text-xs text-[var(--text-3)]">
+            Checking access...
           </div>
+        ) : !isUnlocked ? (
+          <AiLockGate
+            authStatus={authStatus}
+            hasSessionKey={Boolean(sessionApiKey)}
+            soundEnabled={soundEnabled}
+            onPasscodeSuccess={() => void refreshAuthStatus()}
+            onSaveSessionKey={handleSaveSessionKey}
+          />
+        ) : (
+          <div className="space-y-6">
+            {/* Unlocked Header Strip */}
+            <div className="flex flex-col gap-3 border-b border-[var(--line)] pb-5 sm:flex-row sm:items-end sm:justify-between">
+              <div>
+                <span className="font-mono text-[11px] uppercase tracking-wider text-[var(--text-3)]">
+                  Private Scratchpad
+                </span>
+                <h2 className="mt-1 font-display text-2xl font-bold tracking-[-0.02em] text-[var(--text)]">
+                  Coding Workbench.
+                </h2>
+              </div>
 
-          <h1 className="mt-3 font-display text-3xl font-extrabold tracking-[-0.03em] text-[var(--text)] sm:text-4xl">
-            Private Coding{" "}
-            <span className="font-serif-editorial font-normal italic text-[var(--live)]">
-              Workbench.
-            </span>
-          </h1>
-          <p className="mt-1.5 max-w-2xl text-sm text-[var(--text-2)]">
-            Separate AI-enabled branch for office coding &amp; debugging via OpenAI API, with multi-turn context persisted in browser IndexedDB.
-          </p>
-        </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--line)] bg-[var(--bg-elev)] px-3 py-1.5 font-mono text-[11px] text-[var(--text-2)]">
+                  <Database size={12} className="text-[var(--live)]" />
+                  <span>
+                    IndexedDB ·{" "}
+                    {threads.filter((t) => t.messages.length > 0).length} saved
+                  </span>
+                </span>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--line)] bg-[var(--bg-elev)] px-3 py-1.5 font-mono text-[11px] text-[var(--text-2)]">
-            <Database size={12} className="text-[var(--live)]" />
-            <span>
-              IndexedDB ·{" "}
-              {threads.filter((t) => t.messages.length > 0).length} saved
-            </span>
-          </span>
-
-          {authLoaded && isUnlocked && (
-            <button
-              type="button"
-              onClick={handleLockSession}
-              className="inline-flex items-center gap-1.5 rounded-full border border-[var(--line-2)] bg-[var(--bg-elev)] px-3 py-1.5 font-mono text-[11px] font-medium text-[var(--text)] transition-colors hover:border-amber-400/60"
-            >
-              {sessionApiKey ? (
-                <KeyRound size={12} className="text-[var(--live)]" />
-              ) : (
-                <ShieldCheck size={12} className="text-[var(--live)]" />
-              )}
-              <span>
-                {sessionApiKey ? "BYOK Active · Lock" : "Unlocked · Lock"}
-              </span>
-              <Lock size={11} className="text-[var(--text-3)]" />
-            </button>
-          )}
-        </div>
-      </header>
-
-      {!authLoaded ? (
-        <div className="mx-auto max-w-xl rounded-2xl border border-[var(--line)] bg-[var(--bg-elev)] p-8 text-center font-mono text-xs text-[var(--text-3)]">
-          Checking studio access...
-        </div>
-      ) : !isUnlocked ? (
-        <AiLockGate
-          authStatus={authStatus}
-          hasSessionKey={Boolean(sessionApiKey)}
-          soundEnabled={soundEnabled}
-          onPasscodeSuccess={() => void refreshAuthStatus()}
-          onSaveSessionKey={handleSaveSessionKey}
-        />
-      ) : (
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
-          {/* Mobile History Bar */}
-          <div className="flex items-center justify-between gap-2 lg:hidden">
-            <button
-              type="button"
-              onClick={() => {
-                playTactileClick(soundEnabled);
-                setMobileHistoryOpen((v) => !v);
-              }}
-              aria-expanded={mobileHistoryOpen}
-              className="inline-flex items-center gap-2 rounded-xl border border-[var(--line-2)] bg-[var(--bg-elev)] px-3.5 py-2 font-mono text-xs font-medium text-[var(--text)]"
-            >
-              <History size={14} className="text-[var(--live)]" />
-              <span>Sessions ({threads.length})</span>
-            </button>
-            <button
-              type="button"
-              onClick={handleCreateThread}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--live)] px-3.5 py-2 font-sans text-xs font-semibold text-[var(--bg)]"
-            >
-              <MessageSquarePlus size={14} />
-              <span>New Session</span>
-            </button>
-          </div>
-
-          {/* Sessions Sidebar */}
-          <aside
-            aria-label="Saved chat sessions"
-            className={`${
-              mobileHistoryOpen ? "flex" : "hidden"
-            } w-full shrink-0 flex-col gap-3 rounded-2xl border border-[var(--line-2)] bg-[var(--bg-elev)] p-3.5 lg:sticky lg:top-24 lg:flex lg:w-[272px]`}
-          >
-            <button
-              type="button"
-              onClick={handleCreateThread}
-              className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[var(--live)] px-3.5 py-2 font-sans text-xs font-semibold text-[var(--bg)] transition-opacity hover:opacity-95"
-            >
-              <MessageSquarePlus size={14} />
-              <span>New Coding Session</span>
-            </button>
-
-            <div className="max-h-[340px] space-y-1.5 overflow-y-auto pr-0.5 lg:max-h-[440px]">
-              {threads.map((t) => {
-                const isActive = activeThread?.id === t.id;
-                return (
-                  <div
-                    key={t.id}
-                    className={`group flex items-start justify-between gap-2 rounded-xl border px-3 py-2.5 transition-colors ${
-                      isActive
-                        ? "border-[var(--live)]/60 bg-[var(--bg-sunk)]"
-                        : "border-transparent bg-transparent hover:border-[var(--line)] hover:bg-[var(--bg-sunk)]/60"
-                    }`}
-                  >
-                    <button
-                      type="button"
-                      onClick={() => {
-                        playTactileClick(soundEnabled);
-                        setActiveThreadId(t.id);
-                        setMobileHistoryOpen(false);
-                      }}
-                      className="min-w-0 flex-1 text-left"
-                    >
-                      <span className="block truncate font-sans text-xs font-semibold text-[var(--text)]">
-                        {t.title}
-                      </span>
-                      <span className="mt-1 flex items-center gap-1.5 font-mono text-[10px] text-[var(--text-3)]">
-                        <span>{t.model}</span>
-                        <span>·</span>
-                        <span>{t.messages.length} msgs</span>
-                        <span>·</span>
-                        <span>{formatRelativeTime(t.updatedAt)}</span>
-                      </span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => handleDeleteThread(t.id)}
-                      aria-label={`Delete session ${t.title}`}
-                      className="mt-0.5 rounded-md p-1 text-[var(--text-3)] opacity-75 transition-colors hover:bg-[var(--ink-10)] hover:text-red-400 group-hover:opacity-100"
-                    >
-                      <Trash2 size={12} />
-                    </button>
-                  </div>
-                );
-              })}
-            </div>
-
-            <div className="border-t border-[var(--line)] pt-3">
-              <div className="grid grid-cols-2 gap-2">
                 <button
                   type="button"
-                  onClick={handleExportAll}
-                  className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[var(--line-2)] bg-[var(--bg-sunk)] px-2.5 py-1.5 font-mono text-[11px] text-[var(--text-2)] transition-colors hover:text-[var(--text)]"
+                  onClick={handleLockSession}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[var(--line-2)] bg-[var(--bg-elev)] px-3 py-1.5 font-mono text-[11px] font-medium text-[var(--text)] transition-colors hover:border-amber-400/60"
                 >
-                  <Download size={12} />
-                  <span>Export</span>
+                  {sessionApiKey ? (
+                    <KeyRound size={12} className="text-[var(--live)]" />
+                  ) : (
+                    <ShieldCheck size={12} className="text-[var(--live)]" />
+                  )}
+                  <span>
+                    {sessionApiKey ? "Token · Lock" : "Unlocked · Lock"}
+                  </span>
+                  <Lock size={11} className="text-[var(--text-3)]" />
                 </button>
+              </div>
+            </div>
 
+            <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
+              {/* Mobile History Bar */}
+              <div className="flex items-center justify-between gap-2 lg:hidden">
                 <button
                   type="button"
                   onClick={() => {
                     playTactileClick(soundEnabled);
-                    fileInputRef.current?.click();
+                    setMobileHistoryOpen((v) => !v);
                   }}
-                  className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[var(--line-2)] bg-[var(--bg-sunk)] px-2.5 py-1.5 font-mono text-[11px] text-[var(--text-2)] transition-colors hover:text-[var(--text)]"
+                  aria-expanded={mobileHistoryOpen}
+                  className="inline-flex items-center gap-2 rounded-xl border border-[var(--line-2)] bg-[var(--bg-elev)] px-3.5 py-2 font-mono text-xs font-medium text-[var(--text)]"
                 >
-                  <Upload size={12} />
-                  <span>Import</span>
+                  <History size={14} className="text-[var(--live)]" />
+                  <span>Sessions ({threads.length})</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleCreateThread}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--live)] px-3.5 py-2 font-sans text-xs font-semibold text-[var(--bg)]"
+                >
+                  <MessageSquarePlus size={14} />
+                  <span>New Session</span>
                 </button>
               </div>
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept=".json,application/json"
-                onChange={(e) => void handleImportFile(e)}
-                className="sr-only"
-                aria-label="Import saved chat sessions JSON"
-              />
-              {transferNotice && (
-                <p className="mt-2 font-mono text-[10px] leading-snug text-[var(--live)]">
-                  {transferNotice}
-                </p>
+
+              {/* Sessions Sidebar */}
+              <aside
+                aria-label="Saved workspace sessions"
+                className={`${
+                  mobileHistoryOpen ? "flex" : "hidden"
+                } w-full shrink-0 flex-col gap-3 rounded-2xl border border-[var(--line-2)] bg-[var(--bg-elev)] p-3.5 lg:sticky lg:top-24 lg:flex lg:w-[260px]`}
+              >
+                <button
+                  type="button"
+                  onClick={handleCreateThread}
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[var(--live)] px-3.5 py-2 font-sans text-xs font-semibold text-[var(--bg)] transition-opacity hover:opacity-95"
+                >
+                  <MessageSquarePlus size={14} />
+                  <span>New Coding Session</span>
+                </button>
+
+                <div className="max-h-[340px] space-y-1.5 overflow-y-auto pr-0.5 lg:max-h-[420px]">
+                  {threads.map((t) => {
+                    const isActive = activeThread?.id === t.id;
+                    return (
+                      <div
+                        key={t.id}
+                        className={`group flex items-start justify-between gap-2 rounded-xl border px-3 py-2.5 transition-colors ${
+                          isActive
+                            ? "border-[var(--live)]/60 bg-[var(--bg-sunk)]"
+                            : "border-transparent bg-transparent hover:border-[var(--line)] hover:bg-[var(--bg-sunk)]/60"
+                        }`}
+                      >
+                        <button
+                          type="button"
+                          onClick={() => {
+                            playTactileClick(soundEnabled);
+                            setActiveThreadId(t.id);
+                            setMobileHistoryOpen(false);
+                          }}
+                          className="min-w-0 flex-1 text-left"
+                        >
+                          <span className="block truncate font-sans text-xs font-semibold text-[var(--text)]">
+                            {t.title}
+                          </span>
+                          <span className="mt-1 flex items-center gap-1.5 font-mono text-[10px] text-[var(--text-3)]">
+                            <span>{t.model}</span>
+                            <span>·</span>
+                            <span>{t.messages.length} msgs</span>
+                            <span>·</span>
+                            <span>{formatRelativeTime(t.updatedAt)}</span>
+                          </span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteThread(t.id)}
+                          aria-label={`Delete session ${t.title}`}
+                          className="mt-0.5 rounded-md p-1 text-[var(--text-3)] opacity-75 transition-colors hover:bg-[var(--ink-10)] hover:text-red-400 group-hover:opacity-100"
+                        >
+                          <Trash2 size={12} />
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                <div className="border-t border-[var(--line)] pt-3">
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={handleExportAll}
+                      className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[var(--line-2)] bg-[var(--bg-sunk)] px-2.5 py-1.5 font-mono text-[11px] text-[var(--text-2)] transition-colors hover:text-[var(--text)]"
+                    >
+                      <Download size={12} />
+                      <span>Export</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        playTactileClick(soundEnabled);
+                        fileInputRef.current?.click();
+                      }}
+                      className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[var(--line-2)] bg-[var(--bg-sunk)] px-2.5 py-1.5 font-mono text-[11px] text-[var(--text-2)] transition-colors hover:text-[var(--text)]"
+                    >
+                      <Upload size={12} />
+                      <span>Import</span>
+                    </button>
+                  </div>
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept=".json,application/json"
+                    onChange={(e) => void handleImportFile(e)}
+                    className="sr-only"
+                    aria-label="Import saved sessions JSON"
+                  />
+                  {transferNotice && (
+                    <p className="mt-2 font-mono text-[10px] leading-snug text-[var(--live)]">
+                      {transferNotice}
+                    </p>
+                  )}
+                </div>
+              </aside>
+
+              {/* Active Chat Pane */}
+              {activeThread && (
+                <ChatSessionPane
+                  key={activeThread.id}
+                  thread={activeThread}
+                  sessionApiKey={sessionApiKey}
+                  soundEnabled={soundEnabled}
+                  onUpdateThread={handleUpdateThread}
+                  onClearMessages={() => handleClearMessages(activeThread.id)}
+                />
               )}
             </div>
-          </aside>
-
-          {/* Active Chat Pane */}
-          {activeThread && (
-            <ChatSessionPane
-              key={activeThread.id}
-              thread={activeThread}
-              sessionApiKey={sessionApiKey}
-              soundEnabled={soundEnabled}
-              onUpdateThread={handleUpdateThread}
-              onClearMessages={() => handleClearMessages(activeThread.id)}
-            />
-          )}
-        </div>
-      )}
+          </div>
+        )}
+      </div>
     </section>
   );
 }

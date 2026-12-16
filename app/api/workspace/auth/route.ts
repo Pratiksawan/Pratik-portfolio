@@ -27,7 +27,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json(
         {
           error:
-            "AI_STUDIO_PASSCODE is not set on this deployment. Switch to Session OpenAI Key (BYOK) mode below or set AI_STUDIO_PASSCODE in Vercel Preview environment variables.",
+            "Passcode is not configured on this deployment yet. Use a session token below until env vars are added.",
         },
         { status: 400 },
       );
@@ -44,7 +44,7 @@ export async function POST(req: NextRequest) {
 
     if (!verifyPasscode(parsed.data.passcode)) {
       return NextResponse.json(
-        { error: "Incorrect passcode. Please try again." },
+        { error: "Incorrect passcode." },
         { status: 401 },
       );
     }
@@ -52,7 +52,7 @@ export async function POST(req: NextRequest) {
     const token = createSessionToken();
     if (!token) {
       return NextResponse.json(
-        { error: "Unable to create session token." },
+        { error: "Unable to create session." },
         { status: 500 },
       );
     }
@@ -75,7 +75,7 @@ export async function POST(req: NextRequest) {
     return res;
   } catch {
     return NextResponse.json(
-      { error: "Invalid login payload." },
+      { error: "Invalid request payload." },
       { status: 400 },
     );
   }

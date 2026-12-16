@@ -125,7 +125,7 @@ export function buildCodingSystemInstructions(
     CODING_PRESETS.find((p) => p.id === presetId) ?? CODING_PRESETS[0];
 
   const base = [
-    "You are Pratik Sawant's private coding workbench assistant running on his portfolio-with-ai branch.",
+    "You are Pratik Sawant's private coding workbench assistant inside his personal workspace.",
     preset.instruction,
     "Response conventions:",
     "- Lead with the fix or direct answer; skip filler greetings.",

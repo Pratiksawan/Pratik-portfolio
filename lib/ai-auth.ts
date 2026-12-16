@@ -107,7 +107,7 @@ export function resolveAiRequestAccess(req: NextRequest): ResolvedAiAccess {
       return {
         ok: false,
         status: 401,
-        error: "Session locked. Enter your AI studio passcode to unlock.",
+        error: "Session locked. Passcode required.",
       };
     }
 
@@ -116,7 +116,7 @@ export function resolveAiRequestAccess(req: NextRequest): ResolvedAiAccess {
         return {
           ok: false,
           status: 400,
-          error: "Provided session OpenAI key does not start with 'sk-'.",
+          error: "Provided token format is invalid.",
         };
       }
       return { ok: true, apiKey: headerKey, authMode: "client-byok" };
@@ -129,19 +129,17 @@ export function resolveAiRequestAccess(req: NextRequest): ResolvedAiAccess {
     return {
       ok: false,
       status: 400,
-      error:
-        "No OPENAI_API_KEY configured on this Preview deployment yet. Add OPENAI_API_KEY in Vercel Preview settings or enter your session key in BYOK mode.",
+      error: "Server key not configured yet in project settings.",
     };
   }
 
-  // If AI_STUDIO_PASSCODE is unset, never auto-spend server credentials publicly;
-  // allow immediate use with an explicit per-browser session OpenAI API key.
+  // Never expose server credentials without AI_STUDIO_PASSCODE configured.
   if (headerKey) {
     if (!headerKey.startsWith("sk-")) {
       return {
         ok: false,
         status: 400,
-        error: "Provided session OpenAI key does not start with 'sk-'.",
+        error: "Provided token format is invalid.",
       };
     }
     return { ok: true, apiKey: headerKey, authMode: "client-byok" };
@@ -150,8 +148,7 @@ export function resolveAiRequestAccess(req: NextRequest): ResolvedAiAccess {
   return {
     ok: false,
     status: 401,
-    error:
-      "AI studio is locked. Set AI_STUDIO_PASSCODE + OPENAI_API_KEY in Vercel Preview env, or paste your own OpenAI key (sk-...) for this browser session.",
+    error: "Access restricted.",
   };
 }
 

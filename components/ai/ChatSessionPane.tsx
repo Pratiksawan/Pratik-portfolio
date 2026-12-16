@@ -86,7 +86,7 @@ export default function ChatSessionPane({
   const transport = useMemo(
     () =>
       new DefaultChatTransport({
-        api: "/api/ai/chat",
+        api: "/api/workspace/chat",
       }),
     [],
   );

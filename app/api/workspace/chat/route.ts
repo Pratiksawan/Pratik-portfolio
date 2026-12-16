@@ -49,7 +49,7 @@ export async function POST(req: NextRequest) {
   if (!parsed.success) {
     return NextResponse.json(
       {
-        error: "Invalid chat request parameters.",
+        error: "Invalid request parameters.",
         issues: parsed.error.flatten().fieldErrors,
       },
       { status: 400 },
@@ -61,7 +61,7 @@ export async function POST(req: NextRequest) {
     ? requestedModel
     : DEFAULT_AI_MODEL_ID;
 
-  // Preserve up to the 50 most recent turns so long coding threads remain within token bounds.
+  // Preserve up to 50 recent turns cleanly across reloads without blowing token windows.
   const recentMessages = parsed.data.messages.slice(-50) as Omit<
     UIMessage,
     "id"
@@ -94,7 +94,7 @@ export async function POST(req: NextRequest) {
           if (err instanceof Error && err.message) {
             return err.message;
           }
-          return "OpenAI streaming error. Check your API key quota or model access.";
+          return "Request failed. Verify API key quota or model permissions.";
         },
       }),
     });
@@ -102,7 +102,7 @@ export async function POST(req: NextRequest) {
     const message =
       err instanceof Error && err.message
         ? err.message
-        : "Failed to start OpenAI response.";
+        : "Failed to process workspace request.";
     return NextResponse.json({ error: message }, { status: 500 });
   }
 }

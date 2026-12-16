@@ -9,6 +9,7 @@ import HeroAmajaying from "@/components/HeroAmajaying";
 import WorkShowcase from "@/components/WorkShowcase";
 import HowIWorkSection from "@/components/HowIWorkSection";
 import AboutCareerSection from "@/components/AboutCareerSection";
+import AiWorkbench from "@/components/ai/AiWorkbench";
 import Footer from "@/components/Footer";
 import ProjectDrawerModal, { type ShowcaseProjectId } from "@/components/ProjectDrawerModal";
 import CommandPalette from "@/components/CommandPalette";
@@ -91,6 +92,7 @@ export default function Home() {
               onSelectProject={setSelectedProject}
             />
             <AboutCareerSection />
+            <AiWorkbench />
           </>
         )}
       </main>
