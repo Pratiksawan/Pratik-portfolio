@@ -123,10 +123,18 @@ export function resolveModelProvider(modelId?: string): AiProviderId {
   return resolveModelMeta(modelId).provider;
 }
 
+export function isValidOpenAiKey(key: string): boolean {
+  return key.trim().startsWith("sk-");
+}
+
+export function isValidGeminiKey(key: string): boolean {
+  const trimmed = key.trim();
+  return trimmed.startsWith("AIza") || trimmed.startsWith("AQ.");
+}
+
 export function detectTokenProvider(token: string): AiProviderId | null {
-  const trimmed = token.trim();
-  if (trimmed.startsWith("sk-")) return "openai";
-  if (trimmed.startsWith("AIza")) return "gemini";
+  if (isValidOpenAiKey(token)) return "openai";
+  if (isValidGeminiKey(token)) return "gemini";
   return null;
 }
 

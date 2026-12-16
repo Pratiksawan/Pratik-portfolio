@@ -24,6 +24,8 @@ import {
   type AiProviderId,
   DEFAULT_GEMINI_MODEL_ID,
   DEFAULT_OPENAI_MODEL_ID,
+  isValidGeminiKey,
+  isValidOpenAiKey,
 } from "@/lib/ai-models";
 import {
   type AiChatThread,
@@ -114,8 +116,8 @@ export default function AiWorkbench() {
       const oai = window.sessionStorage.getItem(OPENAI_STORAGE_KEY) ?? "";
       const gem = window.sessionStorage.getItem(GEMINI_STORAGE_KEY) ?? "";
       initialKeys = {
-        openai: oai.startsWith("sk-") ? oai : "",
-        gemini: gem.startsWith("AIza") ? gem : "",
+        openai: isValidOpenAiKey(oai) ? oai : "",
+        gemini: isValidGeminiKey(gem) ? gem : "",
       };
       setSessionKeys(initialKeys);
     } catch {
@@ -197,12 +199,12 @@ export default function AiWorkbench() {
     const nextOai = openaiDraft.trim();
     const nextGem = geminiDraft.trim();
 
-    if (nextOai && !nextOai.startsWith("sk-")) {
+    if (nextOai && !isValidOpenAiKey(nextOai)) {
       setKeyError("OpenAI key must start with 'sk-'.");
       return;
     }
-    if (nextGem && !nextGem.startsWith("AIza")) {
-      setKeyError("Gemini API key must start with 'AIza'.");
+    if (nextGem && !isValidGeminiKey(nextGem)) {
+      setKeyError("Gemini API key must start with 'AIza' or 'AQ.'.");
       return;
     }
     if (nextOai) handleSaveSessionToken("openai", nextOai);
@@ -417,7 +419,7 @@ export default function AiWorkbench() {
                       Provider API Keys (Browser Session Overrides)
                     </h3>
                     <p className="mt-0.5 text-xs text-[var(--text-2)]">
-                      Add OpenAI (<code className="font-mono">sk-...</code>) and/or Google Gemini (<code className="font-mono">AIza...</code>) for this browser tab, or configure <code className="font-mono">OPENAI_API_KEY</code> / <code className="font-mono">GEMINI_API_KEY</code> in Vercel.
+                      Add OpenAI (<code className="font-mono">sk-...</code>) and/or Google Gemini (<code className="font-mono">AIza...</code> / <code className="font-mono">AQ.</code>) for this browser tab, or configure <code className="font-mono">OPENAI_API_KEY</code> / <code className="font-mono">GEMINI_API_KEY</code> in Vercel.
                     </p>
                   </div>
                   <button
@@ -491,8 +493,8 @@ export default function AiWorkbench() {
                       onChange={(e) => setGeminiDraft(e.target.value)}
                       placeholder={
                         sessionKeys.gemini
-                          ? "Replace active AIza... key"
-                          : "AIzaSy..."
+                          ? "Replace active Gemini key"
+                          : "AQ.... or AIza..."
                       }
                       autoComplete="off"
                       spellCheck={false}

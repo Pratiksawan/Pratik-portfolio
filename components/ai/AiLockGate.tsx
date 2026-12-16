@@ -60,7 +60,7 @@ export default function AiLockGate({
     const trimmed = accessToken.trim();
     const detected = detectTokenProvider(trimmed);
     if (!detected) {
-      setError("Enter a valid sk-... or AIza... access token.");
+      setError("Enter a valid sk-..., AIza..., or AQ.... access token.");
       return;
     }
     playTactileClick(soundEnabled, 780);
@@ -170,7 +170,7 @@ export default function AiLockGate({
                     type={showSecret ? "text" : "password"}
                     value={accessToken}
                     onChange={(e) => setAccessToken(e.target.value)}
-                    placeholder="sk-... or AIza..."
+                    placeholder="sk-..., AIza..., or AQ...."
                     autoComplete="off"
                     spellCheck={false}
                     className="w-full rounded-xl border border-[var(--line-2)] bg-[var(--bg-sunk)] px-3.5 py-2.5 pr-10 font-mono text-sm text-[var(--text)] placeholder:text-[var(--text-3)] focus:border-[var(--live)] focus:outline-none"

@@ -1,6 +1,10 @@
 import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import type { NextRequest } from "next/server";
-import type { AiProviderId } from "@/lib/ai-models";
+import {
+  type AiProviderId,
+  isValidGeminiKey,
+  isValidOpenAiKey,
+} from "@/lib/ai-models";
 
 export const AI_SESSION_COOKIE = "ps_ai_session";
 const SESSION_TTL_MS = 14 * 24 * 60 * 60 * 1000;
@@ -123,8 +127,8 @@ function validateProviderPrefix(
   provider: AiProviderId,
   key: string,
 ): boolean {
-  if (provider === "gemini") return key.startsWith("AIza");
-  return key.startsWith("sk-");
+  if (provider === "gemini") return isValidGeminiKey(key);
+  return isValidOpenAiKey(key);
 }
 
 export function resolveAiRequestAccess(
