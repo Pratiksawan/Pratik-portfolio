@@ -1,3 +1,4 @@
+import { createGoogleGenerativeAI } from "@ai-sdk/google";
 import { createOpenAI } from "@ai-sdk/openai";
 import {
   convertToModelMessages,
@@ -10,9 +11,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { resolveAiRequestAccess } from "@/lib/ai-auth";
 import {
-  ALLOWED_AI_MODEL_IDS,
   buildCodingSystemInstructions,
-  DEFAULT_AI_MODEL_ID,
+  resolveModelMeta,
 } from "@/lib/ai-models";
 
 export const maxDuration = 60;
@@ -27,14 +27,6 @@ const chatBodySchema = z.object({
 });
 
 export async function POST(req: NextRequest) {
-  const access = resolveAiRequestAccess(req);
-  if (!access.ok) {
-    return NextResponse.json(
-      { error: access.error },
-      { status: access.status },
-    );
-  }
-
   let rawBody: unknown;
   try {
     rawBody = await req.json();
@@ -56,10 +48,14 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const requestedModel = (parsed.data.model ?? "").trim();
-  const modelId = ALLOWED_AI_MODEL_IDS.has(requestedModel)
-    ? requestedModel
-    : DEFAULT_AI_MODEL_ID;
+  const modelMeta = resolveModelMeta(parsed.data.model);
+  const access = resolveAiRequestAccess(req, modelMeta.provider);
+  if (!access.ok) {
+    return NextResponse.json(
+      { error: access.error },
+      { status: access.status },
+    );
+  }
 
   // Preserve up to 50 recent turns cleanly across reloads without blowing token windows.
   const recentMessages = parsed.data.messages.slice(-50) as Omit<
@@ -73,14 +69,15 @@ export async function POST(req: NextRequest) {
   );
 
   try {
-    const openai = createOpenAI({
-      apiKey: access.apiKey,
-    });
+    const model =
+      modelMeta.provider === "gemini"
+        ? createGoogleGenerativeAI({ apiKey: access.apiKey })(modelMeta.id)
+        : createOpenAI({ apiKey: access.apiKey })(modelMeta.id);
 
     const modelMessages = await convertToModelMessages(recentMessages);
 
     const result = streamText({
-      model: openai(modelId),
+      model,
       instructions,
       messages: modelMessages,
       abortSignal: req.signal,
@@ -94,7 +91,7 @@ export async function POST(req: NextRequest) {
           if (err instanceof Error && err.message) {
             return err.message;
           }
-          return "Request failed. Verify API key quota or model permissions.";
+          return "Provider request failed. Verify API key quota or model permissions.";
         },
       }),
     });

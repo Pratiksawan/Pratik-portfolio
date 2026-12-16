@@ -1,5 +1,6 @@
 import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import type { NextRequest } from "next/server";
+import type { AiProviderId } from "@/lib/ai-models";
 
 export const AI_SESSION_COOKIE = "ps_ai_session";
 const SESSION_TTL_MS = 14 * 24 * 60 * 60 * 1000;
@@ -8,8 +9,16 @@ function getPasscode(): string {
   return (process.env.AI_STUDIO_PASSCODE ?? "").trim();
 }
 
-function getServerApiKey(): string {
+function getServerOpenAiKey(): string {
   return (process.env.OPENAI_API_KEY ?? "").trim();
+}
+
+function getServerGeminiKey(): string {
+  return (
+    process.env.GEMINI_API_KEY ??
+    process.env.GOOGLE_GENERATIVE_AI_API_KEY ??
+    ""
+  ).trim();
 }
 
 function getSessionSecret(): string {
@@ -71,13 +80,15 @@ export function verifySessionToken(token: string | undefined): boolean {
 export interface AiAuthStatus {
   passcodeRequired: boolean;
   unlocked: boolean;
-  serverKeyConfigured: boolean;
+  openaiServerConfigured: boolean;
+  geminiServerConfigured: boolean;
   serverKeyLockedWithoutPasscode: boolean;
 }
 
 export function getAiAuthStatus(req: NextRequest): AiAuthStatus {
   const passcode = getPasscode();
-  const serverKey = getServerApiKey();
+  const openaiKey = getServerOpenAiKey();
+  const geminiKey = getServerGeminiKey();
   const token = req.cookies.get(AI_SESSION_COOKIE)?.value;
 
   const passcodeRequired = passcode.length > 0;
@@ -86,9 +97,10 @@ export function getAiAuthStatus(req: NextRequest): AiAuthStatus {
   return {
     passcodeRequired,
     unlocked,
-    // Only report ready server key availability cleanly; never leak the key itself
-    serverKeyConfigured: serverKey.length > 0 && passcodeRequired,
-    serverKeyLockedWithoutPasscode: serverKey.length > 0 && !passcodeRequired,
+    openaiServerConfigured: openaiKey.length > 0 && passcodeRequired,
+    geminiServerConfigured: geminiKey.length > 0 && passcodeRequired,
+    serverKeyLockedWithoutPasscode:
+      (openaiKey.length > 0 || geminiKey.length > 0) && !passcodeRequired,
   };
 }
 
@@ -96,10 +108,34 @@ export type ResolvedAiAccess =
   | { ok: true; apiKey: string; authMode: "server-passcode" | "client-byok" }
   | { ok: false; status: number; error: string };
 
-export function resolveAiRequestAccess(req: NextRequest): ResolvedAiAccess {
+function readProviderHeaderKey(
+  req: NextRequest,
+  provider: AiProviderId,
+): string {
+  const raw =
+    provider === "gemini"
+      ? req.headers.get("x-gemini-api-key")
+      : req.headers.get("x-openai-api-key");
+  return (raw ?? "").trim();
+}
+
+function validateProviderPrefix(
+  provider: AiProviderId,
+  key: string,
+): boolean {
+  if (provider === "gemini") return key.startsWith("AIza");
+  return key.startsWith("sk-");
+}
+
+export function resolveAiRequestAccess(
+  req: NextRequest,
+  provider: AiProviderId,
+): ResolvedAiAccess {
   const passcode = getPasscode();
-  const serverKey = getServerApiKey();
-  const headerKey = (req.headers.get("x-openai-api-key") ?? "").trim();
+  const headerKey = readProviderHeaderKey(req, provider);
+  const serverKey =
+    provider === "gemini" ? getServerGeminiKey() : getServerOpenAiKey();
+  const providerLabel = provider === "gemini" ? "Gemini" : "OpenAI";
 
   if (passcode.length > 0) {
     const token = req.cookies.get(AI_SESSION_COOKIE)?.value;
@@ -112,11 +148,11 @@ export function resolveAiRequestAccess(req: NextRequest): ResolvedAiAccess {
     }
 
     if (headerKey) {
-      if (!headerKey.startsWith("sk-")) {
+      if (!validateProviderPrefix(provider, headerKey)) {
         return {
           ok: false,
           status: 400,
-          error: "Provided token format is invalid.",
+          error: `Provided ${providerLabel} session key format is invalid.`,
         };
       }
       return { ok: true, apiKey: headerKey, authMode: "client-byok" };
@@ -126,20 +162,22 @@ export function resolveAiRequestAccess(req: NextRequest): ResolvedAiAccess {
       return { ok: true, apiKey: serverKey, authMode: "server-passcode" };
     }
 
+    const expectedEnv =
+      provider === "gemini" ? "GEMINI_API_KEY" : "OPENAI_API_KEY";
     return {
       ok: false,
       status: 400,
-      error: "Server key not configured yet in project settings.",
+      error: `No ${providerLabel} key configured. Set ${expectedEnv} in Vercel or add a ${providerLabel} session key under API Keys.`,
     };
   }
 
   // Never expose server credentials without AI_STUDIO_PASSCODE configured.
   if (headerKey) {
-    if (!headerKey.startsWith("sk-")) {
+    if (!validateProviderPrefix(provider, headerKey)) {
       return {
         ok: false,
         status: 400,
-        error: "Provided token format is invalid.",
+        error: `Provided ${providerLabel} session key format is invalid.`,
       };
     }
     return { ok: true, apiKey: headerKey, authMode: "client-byok" };
@@ -148,7 +186,7 @@ export function resolveAiRequestAccess(req: NextRequest): ResolvedAiAccess {
   return {
     ok: false,
     status: 401,
-    error: "Access restricted.",
+    error: `Session token required for ${providerLabel}.`,
   };
 }
 

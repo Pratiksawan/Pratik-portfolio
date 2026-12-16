@@ -3,26 +3,27 @@
 import { useState } from "react";
 import { Eye, EyeOff, KeyRound, Lock, ShieldCheck } from "lucide-react";
 import type { AiAuthStatus } from "@/lib/ai-auth";
+import { type AiProviderId, detectTokenProvider } from "@/lib/ai-models";
 import { playTactileClick } from "@/lib/sound";
 
 interface AiLockGateProps {
   authStatus: AiAuthStatus;
-  hasSessionKey: boolean;
+  hasAnySessionKey: boolean;
   soundEnabled: boolean;
   onPasscodeSuccess: () => void;
-  onSaveSessionKey: (key: string) => void;
+  onSaveSessionToken: (provider: AiProviderId, token: string) => void;
 }
 
 export default function AiLockGate({
   authStatus,
-  hasSessionKey,
+  hasAnySessionKey,
   soundEnabled,
   onPasscodeSuccess,
-  onSaveSessionKey,
+  onSaveSessionToken,
 }: AiLockGateProps) {
   const [showTokenFallback, setShowTokenFallback] = useState(false);
   const [passcode, setPasscode] = useState("");
-  const [apiKey, setApiKey] = useState("");
+  const [accessToken, setAccessToken] = useState("");
   const [showSecret, setShowSecret] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -56,15 +57,16 @@ export default function AiLockGate({
 
   const handleTokenSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    const trimmed = apiKey.trim();
-    if (!trimmed.startsWith("sk-")) {
-      setError("Invalid session token format.");
+    const trimmed = accessToken.trim();
+    const detected = detectTokenProvider(trimmed);
+    if (!detected) {
+      setError("Enter a valid sk-... or AIza... access token.");
       return;
     }
     playTactileClick(soundEnabled, 780);
     setError(null);
-    setApiKey("");
-    onSaveSessionKey(trimmed);
+    setAccessToken("");
+    onSaveSessionToken(detected, trimmed);
   };
 
   return (
@@ -160,15 +162,15 @@ export default function AiLockGate({
                   htmlFor="workspace-session-token"
                   className="mb-1.5 block font-mono text-[11px] font-medium text-[var(--text-2)]"
                 >
-                  Session Token {hasSessionKey ? "(Loaded)" : ""}
+                  Session Token {hasAnySessionKey ? "(Loaded)" : ""}
                 </label>
                 <div className="relative">
                   <input
                     id="workspace-session-token"
                     type={showSecret ? "text" : "password"}
-                    value={apiKey}
-                    onChange={(e) => setApiKey(e.target.value)}
-                    placeholder="Enter access token..."
+                    value={accessToken}
+                    onChange={(e) => setAccessToken(e.target.value)}
+                    placeholder="sk-... or AIza..."
                     autoComplete="off"
                     spellCheck={false}
                     className="w-full rounded-xl border border-[var(--line-2)] bg-[var(--bg-sunk)] px-3.5 py-2.5 pr-10 font-mono text-sm text-[var(--text)] placeholder:text-[var(--text-3)] focus:border-[var(--live)] focus:outline-none"
@@ -192,7 +194,7 @@ export default function AiLockGate({
 
               <button
                 type="submit"
-                disabled={!apiKey.trim()}
+                disabled={!accessToken.trim()}
                 className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[var(--live)] px-4 py-2.5 font-sans text-sm font-semibold text-[var(--bg)] transition-opacity hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-45"
               >
                 <KeyRound size={15} />

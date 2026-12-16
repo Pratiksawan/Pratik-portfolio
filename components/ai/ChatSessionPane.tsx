@@ -8,6 +8,7 @@ import {
   Check,
   Code2,
   Copy,
+  KeyRound,
   Pin,
   RefreshCw,
   Send,
@@ -16,7 +17,12 @@ import {
   Trash2,
 } from "lucide-react";
 import MessageRenderer from "@/components/ai/MessageRenderer";
-import { AI_MODELS, CODING_PRESETS } from "@/lib/ai-models";
+import type { AiAuthStatus } from "@/lib/ai-auth";
+import {
+  AI_MODELS,
+  CODING_PRESETS,
+  resolveModelMeta,
+} from "@/lib/ai-models";
 import {
   type AiChatThread,
   deriveThreadTitle,
@@ -25,10 +31,17 @@ import {
 } from "@/lib/ai-threads";
 import { playTactileClick } from "@/lib/sound";
 
+export interface SessionProviderKeys {
+  openai: string;
+  gemini: string;
+}
+
 interface ChatSessionPaneProps {
   thread: AiChatThread;
-  sessionApiKey: string;
+  authStatus: AiAuthStatus;
+  sessionKeys: SessionProviderKeys;
   soundEnabled: boolean;
+  onOpenKeysPanel: () => void;
   onUpdateThread: (next: AiChatThread) => void;
   onClearMessages: () => void;
 }
@@ -51,10 +64,24 @@ const STARTER_PROMPTS = [
   },
 ] as const;
 
+const OPENAI_MODELS = AI_MODELS.filter((m) => m.provider === "openai");
+const GEMINI_MODELS = AI_MODELS.filter((m) => m.provider === "gemini");
+
+function buildSessionHeaders(
+  keys: SessionProviderKeys,
+): Record<string, string> | undefined {
+  const headers: Record<string, string> = {};
+  if (keys.openai.trim()) headers["x-openai-api-key"] = keys.openai.trim();
+  if (keys.gemini.trim()) headers["x-gemini-api-key"] = keys.gemini.trim();
+  return Object.keys(headers).length > 0 ? headers : undefined;
+}
+
 export default function ChatSessionPane({
   thread,
-  sessionApiKey,
+  authStatus,
+  sessionKeys,
   soundEnabled,
+  onOpenKeysPanel,
   onUpdateThread,
   onClearMessages,
 }: ChatSessionPaneProps) {
@@ -128,7 +155,6 @@ export default function ChatSessionPane({
 
   const isBusy = status === "submitted" || status === "streaming";
 
-  // Persist both when user sends a turn and when a stopped/completed response settles
   const lastSavedCountRef = useRef(thread.messages.length);
   useEffect(() => {
     if (isBusy) return;
@@ -175,14 +201,11 @@ export default function ChatSessionPane({
     if (!trimmed || isBusy) return;
     playTactileClick(soundEnabled, 720);
     if (error) clearError();
-    const requestHeaders = sessionApiKey
-      ? { "x-openai-api-key": sessionApiKey }
-      : undefined;
 
     void sendMessage(
       { text: trimmed },
       {
-        headers: requestHeaders,
+        headers: buildSessionHeaders(sessionKeys),
         body: {
           model,
           pinnedContext,
@@ -197,11 +220,8 @@ export default function ChatSessionPane({
     if (isBusy || messages.length === 0) return;
     playTactileClick(soundEnabled);
     if (error) clearError();
-    const requestHeaders = sessionApiKey
-      ? { "x-openai-api-key": sessionApiKey }
-      : undefined;
     void regenerate({
-      headers: requestHeaders,
+      headers: buildSessionHeaders(sessionKeys),
       body: {
         model,
         pinnedContext,
@@ -244,17 +264,20 @@ export default function ChatSessionPane({
     onClearMessages();
   };
 
-  const selectedModelMeta =
-    AI_MODELS.find((m) => m.id === model) ?? AI_MODELS[0];
+  const selectedModelMeta = resolveModelMeta(model);
+  const hasSelectedProviderKey =
+    selectedModelMeta.provider === "gemini"
+      ? authStatus.geminiServerConfigured || Boolean(sessionKeys.gemini)
+      : authStatus.openaiServerConfigured || Boolean(sessionKeys.openai);
 
   return (
     <div className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-2xl border border-[var(--line-2)] bg-[var(--bg-elev)] shadow-lg">
-      {/* Top Toolbar: Model + Mode Presets + Pinned Context Toggle */}
+      {/* Top Toolbar: Model + Key Readiness + Presets + Pinned Context */}
       <div className="flex flex-col gap-3 border-b border-[var(--line)] bg-[var(--bg-sunk)] px-4 py-3 sm:px-5">
         <div className="flex flex-wrap items-center justify-between gap-2.5">
           <div className="flex min-w-0 flex-wrap items-center gap-2">
             <label htmlFor="ai-model-select" className="sr-only">
-              OpenAI Model
+              AI Model
             </label>
             <select
               id="ai-model-select"
@@ -263,16 +286,41 @@ export default function ChatSessionPane({
                 playTactileClick(soundEnabled);
                 handleMetaChange(e.target.value, preset, pinnedContext);
               }}
-              className="rounded-xl border border-[var(--line-2)] bg-[var(--bg-elev)] px-3 py-1.5 font-mono text-xs font-medium text-[var(--text)] focus:border-[var(--live)] focus:outline-none"
+              className="max-w-full rounded-xl border border-[var(--line-2)] bg-[var(--bg-elev)] px-3 py-1.5 font-mono text-xs font-medium text-[var(--text)] focus:border-[var(--live)] focus:outline-none"
             >
-              {AI_MODELS.map((m) => (
-                <option key={m.id} value={m.id}>
-                  {m.label} · {m.badge}
-                </option>
-              ))}
+              <optgroup label="OpenAI">
+                {OPENAI_MODELS.map((m) => (
+                  <option key={m.id} value={m.id}>
+                    {m.label} · {m.badge}
+                  </option>
+                ))}
+              </optgroup>
+              <optgroup label="Google Gemini">
+                {GEMINI_MODELS.map((m) => (
+                  <option key={m.id} value={m.id}>
+                    {m.label} · {m.badge}
+                  </option>
+                ))}
+              </optgroup>
             </select>
 
-            <span className="hidden text-xs text-[var(--text-3)] sm:inline">
+            {!hasSelectedProviderKey && (
+              <button
+                type="button"
+                onClick={() => {
+                  playTactileClick(soundEnabled);
+                  onOpenKeysPanel();
+                }}
+                className="inline-flex items-center gap-1 rounded-full border border-amber-500/50 bg-amber-500/15 px-2.5 py-1 font-mono text-[10px] font-medium text-[var(--text)] transition-colors hover:bg-amber-500/25"
+              >
+                <KeyRound size={11} className="text-amber-500" />
+                <span>
+                  Add {selectedModelMeta.provider === "gemini" ? "Gemini" : "OpenAI"} key
+                </span>
+              </button>
+            )}
+
+            <span className="hidden text-xs text-[var(--text-3)] md:inline">
               {selectedModelMeta.summary}
             </span>
           </div>
@@ -391,7 +439,7 @@ export default function ChatSessionPane({
               Paste code, stack traces, or SQL to begin
             </h3>
             <p className="mt-1 text-xs leading-relaxed text-[var(--text-2)]">
-              Every turn in this conversation stays in browser IndexedDB with full follow-up memory. Pin schemas or shared types above whenever needed.
+              Switch seamlessly between OpenAI and Gemini models. Every turn stays in browser IndexedDB with pinned context retained across reloads.
             </p>
             <div className="mt-5 grid gap-2.5 text-left sm:grid-cols-3">
               {STARTER_PROMPTS.map((item) => (
@@ -481,7 +529,7 @@ export default function ChatSessionPane({
 
                 {text.length === 0 && !reasoning ? (
                   <p className="font-mono text-xs text-[var(--text-3)]">
-                    Waiting for OpenAI tokens...
+                    Waiting for tokens...
                   </p>
                 ) : (
                   <MessageRenderer

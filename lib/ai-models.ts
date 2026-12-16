@@ -1,5 +1,8 @@
+export type AiProviderId = "openai" | "gemini";
+
 export interface AiModelOption {
   id: string;
+  provider: AiProviderId;
   label: string;
   badge: string;
   summary: string;
@@ -9,36 +12,42 @@ export interface AiModelOption {
 export const AI_MODELS: readonly AiModelOption[] = [
   {
     id: "gpt-5-mini",
+    provider: "openai",
     label: "GPT-5 Mini",
     badge: "Default",
     summary: "Fast, sharp daily coding & refactoring at low token cost",
   },
   {
     id: "gpt-5.4-mini",
+    provider: "openai",
     label: "GPT-5.4 Mini",
     badge: "Fast · New",
     summary: "Quick structured TypeScript/React edits & bug fixes",
   },
   {
     id: "gpt-5.4",
+    provider: "openai",
     label: "GPT-5.4",
     badge: "Flagship",
     summary: "Deep architecture, multi-file fixes & tricky debugging",
   },
   {
     id: "gpt-5.3-codex",
+    provider: "openai",
     label: "GPT-5.3 Codex",
     badge: "Codex",
     summary: "Dedicated software-engineering & patch generation",
   },
   {
     id: "gpt-5-codex",
+    provider: "openai",
     label: "GPT-5 Codex",
     badge: "Codex",
     summary: "End-to-end backend, API & test suite generation",
   },
   {
     id: "o4-mini",
+    provider: "openai",
     label: "o4-mini",
     badge: "Reasoning",
     summary: "Step-by-step reasoning for algorithms & race conditions",
@@ -46,21 +55,80 @@ export const AI_MODELS: readonly AiModelOption[] = [
   },
   {
     id: "gpt-4.1-mini",
+    provider: "openai",
     label: "GPT-4.1 Mini",
     badge: "Low Latency",
     summary: "Snappy small edits, regexes & syntax conversions",
   },
   {
     id: "gpt-4.1",
+    provider: "openai",
     label: "GPT-4.1",
     badge: "Long Context",
     summary: "Large pasted modules & multi-file context synthesis",
   },
+  {
+    id: "gemini-2.5-flash",
+    provider: "gemini",
+    label: "Gemini 2.5 Flash",
+    badge: "Fast · Free Tier",
+    summary: "High-speed Gemini coding & reasoning with generous AI Studio quota",
+    reasoning: true,
+  },
+  {
+    id: "gemini-2.5-pro",
+    provider: "gemini",
+    label: "Gemini 2.5 Pro",
+    badge: "Gemini Pro",
+    summary: "Deep code architecture, refactoring & long-context debugging",
+    reasoning: true,
+  },
+  {
+    id: "gemini-2.5-flash-lite",
+    provider: "gemini",
+    label: "Gemini 2.5 Flash Lite",
+    badge: "Ultra Fast",
+    summary: "Lightweight quick checks & boilerplate edits",
+  },
+  {
+    id: "gemini-3-flash-preview",
+    provider: "gemini",
+    label: "Gemini 3 Flash",
+    badge: "Gen 3 Preview",
+    summary: "Next-gen fast Gemini preview for coding & analysis",
+    reasoning: true,
+  },
+  {
+    id: "gemini-3.1-pro-preview",
+    provider: "gemini",
+    label: "Gemini 3.1 Pro",
+    badge: "Flagship Preview",
+    summary: "Latest Gemini reasoning & software engineering preview",
+    reasoning: true,
+  },
 ] as const;
 
-export const DEFAULT_AI_MODEL_ID = "gpt-5-mini";
+export const DEFAULT_OPENAI_MODEL_ID = "gpt-5-mini";
+export const DEFAULT_GEMINI_MODEL_ID = "gemini-2.5-flash";
+export const DEFAULT_AI_MODEL_ID = DEFAULT_OPENAI_MODEL_ID;
 
 export const ALLOWED_AI_MODEL_IDS = new Set(AI_MODELS.map((m) => m.id));
+
+export function resolveModelMeta(modelId?: string): AiModelOption {
+  const clean = (modelId ?? "").trim();
+  return AI_MODELS.find((m) => m.id === clean) ?? AI_MODELS[0];
+}
+
+export function resolveModelProvider(modelId?: string): AiProviderId {
+  return resolveModelMeta(modelId).provider;
+}
+
+export function detectTokenProvider(token: string): AiProviderId | null {
+  const trimmed = token.trim();
+  if (trimmed.startsWith("sk-")) return "openai";
+  if (trimmed.startsWith("AIza")) return "gemini";
+  return null;
+}
 
 export interface CodingPreset {
   id: string;
