@@ -16,6 +16,7 @@ import {
   Moon,
   Ruler,
   Search,
+  Sparkles,
   Sun,
   Terminal,
   User,
@@ -152,6 +153,24 @@ export default function CommandPalette({ onSelectProject }: CommandPaletteProps)
                   heading="Quick Actions"
                   className="mb-2 px-1 font-mono text-[10px] font-semibold uppercase tracking-wider text-[var(--text-3)] [&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:py-1.5"
                 >
+                  <Command.Item
+                    value="Open AI Coding Workbench OpenAI Studio"
+                    onSelect={() => {
+                      playTactileClick(soundEnabled);
+                      onClose();
+                      router.push("/ai");
+                    }}
+                    className="flex cursor-pointer items-center justify-between rounded-xl px-3 py-2.5 font-sans text-xs font-medium text-[var(--text)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--live)] aria-selected:bg-[var(--ink-10)]"
+                  >
+                    <span className="flex items-center gap-2.5">
+                      <Sparkles size={14} className="text-[var(--live)]" />
+                      <span>Open AI Coding Workbench (/ai)</span>
+                    </span>
+                    <kbd className="rounded border border-[var(--line)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--text-3)]">
+                      /ai
+                    </kbd>
+                  </Command.Item>
+
                   <Command.Item
                     value="Open Dedicated Resume Page PDF Preview"
                     onSelect={() => {

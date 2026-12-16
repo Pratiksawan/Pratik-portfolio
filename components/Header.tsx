@@ -44,6 +44,7 @@ export default function Header() {
   const logoStrokeRef = useRef<SVGPathElement>(null);
 
   const isResume = pathname === "/resume";
+  const isAi = pathname === "/ai";
 
   // Kedar-style continuous 7s vector monogram stroke-trim loop via GSAP
   useGSAP(
@@ -155,7 +156,7 @@ export default function Header() {
 
           <span className="relative flex flex-col justify-center">
             <span className="font-mono text-[8px] font-medium uppercase leading-none tracking-[0.06em] text-[var(--text-3)] transition-all duration-300 group-hover:tracking-[0.14em] group-hover:text-[var(--live)]">
-              dev
+              dev · ai
             </span>
             <span className="relative flex items-center gap-0.5 font-display text-[15px] font-extrabold leading-[0.95] tracking-[-0.04em] text-[var(--text)]">
               <motion.span
@@ -251,6 +252,36 @@ export default function Header() {
             )}
             <span className="relative z-10">Resume</span>
           </Link>
+
+          <Link
+            href="/ai"
+            prefetch={true}
+            onMouseEnter={() => {
+              setHoveredNav("/ai");
+              router.prefetch("/ai");
+            }}
+            onClick={(e) => handleLinkClick(e, "/ai")}
+            aria-current={isAi ? "page" : undefined}
+            className={`group/nav relative inline-flex items-center gap-1.5 rounded-full px-3 py-1 transition-colors ${FOCUS_RING} ${
+              isAi || hoveredNav === "/ai"
+                ? "font-semibold text-[var(--text)]"
+                : "text-[var(--text-2)] hover:text-[var(--text)]"
+            }`}
+          >
+            {(hoveredNav === "/ai" || (isAi && hoveredNav === null)) && (
+              <motion.span
+                layoutId="header-nav-pill"
+                transition={{ duration: 0.42, ease: [0.65, 0, 0.35, 1] }}
+                className="pointer-events-none absolute inset-0 rounded-full bg-[var(--ink-12)] ring-1 ring-inset ring-[var(--line-2)]"
+                aria-hidden="true"
+              />
+            )}
+            <span
+              aria-hidden="true"
+              className="relative z-10 inline-block size-1.5 rounded-full bg-[var(--live)]"
+            />
+            <span className="relative z-10">AI</span>
+          </Link>
         </nav>
 
         {/* Mobile Concise Links */}
@@ -277,6 +308,23 @@ export default function Header() {
             }`}
           >
             Resume
+          </Link>
+          <Link
+            href="/ai"
+            prefetch={true}
+            onClick={(e) => handleLinkClick(e, "/ai")}
+            aria-current={isAi ? "page" : undefined}
+            className={`inline-flex items-center gap-1 rounded-full px-2 py-1 ${FOCUS_RING} ${
+              isAi
+                ? "bg-[var(--ink-12)] font-semibold text-[var(--text)] ring-1 ring-inset ring-[var(--line-2)]"
+                : "text-[var(--text-2)] hover:bg-[var(--ink-5)] hover:text-[var(--text)]"
+            }`}
+          >
+            <span
+              aria-hidden="true"
+              className="inline-block size-1.5 rounded-full bg-[var(--live)]"
+            />
+            <span>AI</span>
           </Link>
         </nav>
 
@@ -411,6 +459,19 @@ export default function Header() {
                 }`}
               >
                 Resume ↗
+              </Link>
+              <Link
+                href="/ai"
+                onClick={(e) => handleLinkClick(e, "/ai")}
+                aria-current={isAi ? "page" : undefined}
+                className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-2 font-semibold text-[var(--text)] transition-colors ${FOCUS_RING} ${
+                  isAi
+                    ? "bg-[var(--ink-12)] ring-1 ring-inset ring-[var(--line-2)]"
+                    : "bg-[var(--ink-10)] hover:bg-[var(--ink-12)]"
+                }`}
+              >
+                <span className="inline-block size-1.5 rounded-full bg-[var(--live)]" />
+                <span>AI Studio</span>
               </Link>
               <button
                 type="button"

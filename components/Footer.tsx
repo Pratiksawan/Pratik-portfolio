@@ -372,6 +372,16 @@ export default function Footer() {
                   </Link>
                 </li>
                 <li>
+                  <Link
+                    href="/ai"
+                    prefetch={true}
+                    className={`inline-flex items-center gap-1 rounded text-[var(--text)] transition-colors hover:text-[var(--live)] ${FOCUS_RING}`}
+                  >
+                    <span className="inline-block size-1.5 rounded-full bg-[var(--live)]" />
+                    <span>AI Studio</span>
+                  </Link>
+                </li>
+                <li>
                   <button
                     type="button"
                     onClick={() => {
