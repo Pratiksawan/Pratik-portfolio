@@ -261,10 +261,12 @@ function CodeBlockCard({
 export default function MessageRenderer({
   content,
   reasoning,
+  isStreaming = false,
   soundEnabled,
 }: {
   content: string;
   reasoning?: string;
+  isStreaming?: boolean;
   soundEnabled: boolean;
 }) {
   const segments = splitMarkdownSegments(content);
@@ -272,13 +274,16 @@ export default function MessageRenderer({
   return (
     <div className="min-w-0 space-y-2">
       {reasoning && reasoning.trim().length > 0 && (
-        <details className="group rounded-xl border border-[var(--line)] bg-[var(--bg-sunk)] px-3 py-2 text-xs">
+        <details
+          open={isStreaming && content.trim().length === 0}
+          className="group rounded-xl border border-[var(--line)] bg-[var(--bg-sunk)] px-3 py-2 text-xs"
+        >
           <summary className="flex cursor-pointer list-none items-center gap-1.5 font-mono text-[11px] font-medium text-[var(--text-3)] transition-colors hover:text-[var(--text)]">
             <ChevronRight
               size={12}
               className="transition-transform group-open:rotate-90"
             />
-            <span>Reasoning trace</span>
+            <span>{isStreaming && content.trim().length === 0 ? "Thinking..." : "Reasoning trace"}</span>
           </summary>
           <p className="mt-2 whitespace-pre-wrap break-words font-mono text-[11.5px] leading-relaxed text-[var(--text-2)]">
             {reasoning}

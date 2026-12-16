@@ -123,6 +123,32 @@ export function resolveModelProvider(modelId?: string): AiProviderId {
   return resolveModelMeta(modelId).provider;
 }
 
+export function buildGoogleThinkingConfig(
+  modelId: string,
+  fastMode: boolean,
+): Record<string, unknown> {
+  if (modelId === "gemini-3-flash-preview") {
+    return fastMode
+      ? { thinkingLevel: "minimal", includeThoughts: false }
+      : { thinkingLevel: "medium", includeThoughts: true };
+  }
+  if (modelId === "gemini-3.1-pro-preview") {
+    return fastMode
+      ? { thinkingLevel: "low", includeThoughts: false }
+      : { thinkingLevel: "high", includeThoughts: true };
+  }
+  if (modelId === "gemini-2.5-pro") {
+    // Gemini 2.5 Pro requires thinkingBudget >= 128 per SDK spec
+    return fastMode
+      ? { thinkingBudget: 128, includeThoughts: false }
+      : { thinkingBudget: 8192, includeThoughts: true };
+  }
+  // Gemini 2.5 Flash & Flash Lite support zero thinking delay when fastMode=true
+  return fastMode
+    ? { thinkingBudget: 0, includeThoughts: false }
+    : { thinkingBudget: 4096, includeThoughts: true };
+}
+
 export function isValidOpenAiKey(key: string): boolean {
   return key.trim().startsWith("sk-");
 }

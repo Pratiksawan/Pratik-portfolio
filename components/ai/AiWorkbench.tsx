@@ -6,13 +6,17 @@ import {
   Download,
   Eye,
   EyeOff,
-  History,
   KeyRound,
   Lock,
-  MessageSquarePlus,
-  ShieldCheck,
+  Menu,
+  Moon,
+  PanelLeft,
+  PanelLeftClose,
+  SquarePen,
+  Sun,
   Trash2,
   Upload,
+  X,
 } from "lucide-react";
 import AiLockGate from "@/components/ai/AiLockGate";
 import ChatSessionPane, {
@@ -51,11 +55,11 @@ const DEFAULT_AUTH_STATUS: AiAuthStatus = {
 
 function formatRelativeTime(timestamp: number): string {
   const diffSec = Math.max(0, Math.floor((Date.now() - timestamp) / 1000));
-  if (diffSec < 60) return "just now";
+  if (diffSec < 60) return "now";
   const mins = Math.floor(diffSec / 60);
-  if (mins < 60) return `${mins}m ago`;
+  if (mins < 60) return `${mins}m`;
   const hrs = Math.floor(mins / 60);
-  if (hrs < 24) return `${hrs}h ago`;
+  if (hrs < 24) return `${hrs}h`;
   return new Date(timestamp).toLocaleDateString("en-IN", {
     day: "numeric",
     month: "short",
@@ -73,7 +77,8 @@ function resolvePreferredModel(
 }
 
 export default function AiWorkbench() {
-  const { soundEnabled } = useSite();
+  const { theme, toggleTheme, soundEnabled } = useSite();
+  const isDark = theme === "dark";
 
   const [authLoaded, setAuthLoaded] = useState(false);
   const [authStatus, setAuthStatus] =
@@ -84,8 +89,10 @@ export default function AiWorkbench() {
   });
   const [threads, setThreads] = useState<AiChatThread[]>([]);
   const [activeThreadId, setActiveThreadId] = useState<string | null>(null);
-  const [mobileHistoryOpen, setMobileHistoryOpen] = useState(false);
-  const [keysPanelOpen, setKeysPanelOpen] = useState(false);
+  const [minimized, setMinimized] = useState(false);
+  const [desktopSidebarOpen, setDesktopSidebarOpen] = useState(true);
+  const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+  const [keysModalOpen, setKeysModalOpen] = useState(false);
   const [openaiDraft, setOpenaiDraft] = useState("");
   const [geminiDraft, setGeminiDraft] = useState("");
   const [showKeyText, setShowKeyText] = useState(false);
@@ -148,6 +155,17 @@ export default function AiWorkbench() {
 
   const hasAnySessionKey = Boolean(sessionKeys.openai || sessionKeys.gemini);
   const isUnlocked = authStatus.unlocked || hasAnySessionKey;
+  const showFullScreen = authLoaded && isUnlocked && !minimized;
+
+  // Lock background portfolio scroll cleanly while full-screen ChatGPT overlay is active
+  useEffect(() => {
+    if (!showFullScreen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [showFullScreen]);
 
   const activeThread =
     threads.find((t) => t.id === activeThreadId) ?? threads[0] ?? null;
@@ -165,8 +183,8 @@ export default function AiWorkbench() {
       [provider]: token,
     };
     setSessionKeys(nextKeys);
+    setMinimized(false);
 
-    // If current thread is blank with zero messages, auto-switch default model to match newly added key
     if (
       activeThread &&
       activeThread.messages.length === 0 &&
@@ -212,6 +230,7 @@ export default function AiWorkbench() {
     playTactileClick(soundEnabled, 780);
     setOpenaiDraft("");
     setGeminiDraft("");
+    setKeysModalOpen(false);
   };
 
   const handleLockSession = async () => {
@@ -223,7 +242,8 @@ export default function AiWorkbench() {
       // Ignore storage failures
     }
     setSessionKeys({ openai: "", gemini: "" });
-    setKeysPanelOpen(false);
+    setKeysModalOpen(false);
+    setMinimized(false);
     if (authStatus.unlocked) {
       await fetch("/api/workspace/auth", { method: "DELETE" }).catch(() => {});
     }
@@ -251,7 +271,7 @@ export default function AiWorkbench() {
     );
     setThreads((prev) => [created, ...prev]);
     setActiveThreadId(created.id);
-    setMobileHistoryOpen(false);
+    setMobileSidebarOpen(false);
   };
 
   const handleDeleteThread = (id: string) => {
@@ -280,7 +300,7 @@ export default function AiWorkbench() {
         t.id === id
           ? {
               ...t,
-              title: "New coding session",
+              title: "New chat",
               messages: [],
               updatedAt: Date.now(),
             }
@@ -304,9 +324,7 @@ export default function AiWorkbench() {
     a.download = `workspace-notes-${stamp}.json`;
     a.click();
     URL.revokeObjectURL(url);
-    setTransferNotice(
-      `Exported ${nonEmpty.length || threads.length} session(s) as JSON.`,
-    );
+    setTransferNotice(`Exported ${nonEmpty.length || threads.length} chat(s).`);
   };
 
   const handleImportFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -330,151 +348,410 @@ export default function AiWorkbench() {
       );
       setThreads(sorted);
       setActiveThreadId(imported[0].id);
-      setTransferNotice(`Imported ${imported.length} session(s) into IndexedDB.`);
+      setTransferNotice(`Imported ${imported.length} chat(s).`);
     } catch (err) {
       setTransferNotice(
-        err instanceof Error ? err.message : "Could not import JSON file.",
+        err instanceof Error ? err.message : "Could not import JSON.",
       );
     }
   };
 
-  return (
-    <section
-      id="notes"
-      className="scroll-mt-24 border-t border-[var(--line)] py-16 sm:py-20"
-    >
-      <div className="mx-auto max-w-[1040px] px-5 sm:px-8">
-        {!authLoaded ? (
-          <div className="mx-auto max-w-md rounded-2xl border border-[var(--line)] bg-[var(--bg-elev)] p-6 text-center font-mono text-xs text-[var(--text-3)]">
-            Checking access...
-          </div>
-        ) : !isUnlocked ? (
-          <AiLockGate
-            authStatus={authStatus}
-            hasAnySessionKey={hasAnySessionKey}
-            soundEnabled={soundEnabled}
-            onPasscodeSuccess={() => void refreshAuthStatus()}
-            onSaveSessionToken={handleSaveSessionToken}
-          />
-        ) : (
-          <div className="space-y-6">
-            {/* Unlocked Header Strip */}
-            <div className="flex flex-col gap-3 border-b border-[var(--line)] pb-5 sm:flex-row sm:items-end sm:justify-between">
-              <div>
-                <span className="font-mono text-[11px] uppercase tracking-wider text-[var(--text-3)]">
-                  Private Scratchpad
-                </span>
-                <h2 className="mt-1 font-display text-2xl font-bold tracking-[-0.02em] text-[var(--text)]">
-                  Coding Workbench.
-                </h2>
-              </div>
+  const sidebarBg = isDark ? "bg-[#171717]" : "bg-[#f9f9f9]";
+  const borderCol = isDark ? "border-white/10" : "border-black/10";
+  const rowActiveBg = isDark ? "bg-white/10" : "bg-black/[0.06]";
+  const rowHoverBg = isDark ? "hover:bg-white/[0.06]" : "hover:bg-black/[0.04]";
+  const savedCount = threads.filter((t) => t.messages.length > 0).length;
 
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--line)] bg-[var(--bg-elev)] px-3 py-1.5 font-mono text-[11px] text-[var(--text-2)]">
-                  <Database size={12} className="text-[var(--live)]" />
-                  <span>
-                    IndexedDB ·{" "}
-                    {threads.filter((t) => t.messages.length > 0).length} saved
+  const sidebarContent = (
+    <div className={`flex h-full w-[260px] flex-col ${sidebarBg} border-r ${borderCol}`}>
+      {/* Sidebar Top Controls */}
+      <div className="flex h-14 shrink-0 items-center justify-between px-3">
+        <button
+          type="button"
+          onClick={() => {
+            playTactileClick(soundEnabled);
+            setDesktopSidebarOpen(false);
+            setMobileSidebarOpen(false);
+          }}
+          aria-label="Close sidebar"
+          className={`rounded-lg p-2 text-[var(--text-2)] ${rowHoverBg} hover:text-[var(--text)]`}
+        >
+          <PanelLeftClose size={17} />
+        </button>
+
+        <button
+          type="button"
+          onClick={handleCreateThread}
+          className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium text-[var(--text)] ${rowHoverBg}`}
+        >
+          <SquarePen size={15} />
+          <span>New chat</span>
+        </button>
+      </div>
+
+      {/* Scrollable Threads List */}
+      <div className="min-h-0 flex-1 overflow-y-auto px-2 py-1">
+        <span className="block px-2.5 pb-1.5 pt-1 font-mono text-[10px] font-medium uppercase tracking-wider text-[var(--text-3)]">
+          History
+        </span>
+        <div className="space-y-0.5">
+          {threads.map((t) => {
+            const isActive = activeThread?.id === t.id;
+            return (
+              <div
+                key={t.id}
+                className={`group flex items-center justify-between gap-1 rounded-lg px-2.5 py-2 transition-colors ${
+                  isActive ? rowActiveBg : rowHoverBg
+                }`}
+              >
+                <button
+                  type="button"
+                  onClick={() => {
+                    playTactileClick(soundEnabled);
+                    setActiveThreadId(t.id);
+                    setMobileSidebarOpen(false);
+                  }}
+                  className="min-w-0 flex-1 text-left"
+                >
+                  <span className="block truncate text-[13px] font-medium text-[var(--text)]">
+                    {t.title}
                   </span>
+                  <span className="mt-0.5 block truncate font-mono text-[10px] text-[var(--text-3)]">
+                    {t.model} · {formatRelativeTime(t.updatedAt)}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => handleDeleteThread(t.id)}
+                  aria-label={`Delete chat ${t.title}`}
+                  className="shrink-0 rounded p-1 text-[var(--text-3)] opacity-70 transition-opacity hover:text-red-400 group-hover:opacity-100"
+                >
+                  <Trash2 size={13} />
+                </button>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Sidebar Bottom Controls */}
+      <div className={`shrink-0 space-y-2 border-t ${borderCol} p-3`}>
+        <div className="flex items-center justify-between px-1 font-mono text-[10px] text-[var(--text-3)]">
+          <span className="inline-flex items-center gap-1.5">
+            <Database size={11} className="text-[var(--live)]" />
+            <span>IndexedDB · {savedCount} saved</span>
+          </span>
+          <button
+            type="button"
+            onClick={(e) => toggleTheme(e)}
+            aria-label="Toggle theme from sidebar"
+            className={`sm:hidden rounded p-1 text-[var(--text-2)] ${rowHoverBg} hover:text-[var(--text)]`}
+          >
+            {isDark ? <Sun size={12} /> : <Moon size={12} />}
+          </button>
+        </div>
+
+        <div className="grid grid-cols-2 gap-1.5">
+          <button
+            type="button"
+            onClick={handleExportAll}
+            className={`inline-flex items-center justify-center gap-1.5 rounded-lg border ${borderCol} px-2 py-1.5 font-mono text-[11px] text-[var(--text-2)] ${rowHoverBg} hover:text-[var(--text)]`}
+          >
+            <Download size={12} />
+            <span>Export</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              playTactileClick(soundEnabled);
+              fileInputRef.current?.click();
+            }}
+            className={`inline-flex items-center justify-center gap-1.5 rounded-lg border ${borderCol} px-2 py-1.5 font-mono text-[11px] text-[var(--text-2)] ${rowHoverBg} hover:text-[var(--text)]`}
+          >
+            <Upload size={12} />
+            <span>Import</span>
+          </button>
+        </div>
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept=".json,application/json"
+          onChange={(e) => void handleImportFile(e)}
+          className="sr-only"
+          aria-label="Import saved chats JSON"
+        />
+
+        {transferNotice && (
+          <p className="px-1 font-mono text-[10px] text-[var(--live)]">
+            {transferNotice}
+          </p>
+        )}
+
+        <button
+          type="button"
+          onClick={() => {
+            playTactileClick(soundEnabled);
+            setKeysModalOpen(true);
+            setMobileSidebarOpen(false);
+          }}
+          className={`flex w-full items-center justify-between rounded-lg border ${borderCol} px-2.5 py-2 font-mono text-[11px] text-[var(--text)] ${rowHoverBg}`}
+        >
+          <span className="inline-flex items-center gap-1.5">
+            <KeyRound size={12} className="text-[var(--live)]" />
+            <span>API Keys</span>
+          </span>
+          <span className="text-[10px] text-[var(--text-3)]">
+            Gemini / OpenAI
+          </span>
+        </button>
+
+        <div className="grid grid-cols-2 gap-1.5">
+          <button
+            type="button"
+            onClick={() => {
+              playTactileClick(soundEnabled);
+              setMinimized(true);
+              setMobileSidebarOpen(false);
+            }}
+            className={`rounded-lg border ${borderCol} px-2 py-1.5 font-mono text-[11px] text-[var(--text-2)] ${rowHoverBg} hover:text-[var(--text)]`}
+          >
+            Hide UI
+          </button>
+          <button
+            type="button"
+            onClick={handleLockSession}
+            className={`inline-flex items-center justify-center gap-1 rounded-lg border ${borderCol} px-2 py-1.5 font-mono text-[11px] text-[var(--text)] hover:border-amber-500/60`}
+          >
+            <Lock size={11} className="text-[var(--text-3)]" />
+            <span>Lock</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+
+  return (
+    <>
+      {/* In-Page Section (#notes): Discreet Locked Card OR Minimized Resume Bar */}
+      <section
+        id="notes"
+        className="scroll-mt-24 border-t border-[var(--line)] py-16 sm:py-20"
+      >
+        <div className="mx-auto max-w-[1040px] px-5 sm:px-8">
+          {!authLoaded ? (
+            <div className="mx-auto max-w-md rounded-2xl border border-[var(--line)] bg-[var(--bg-elev)] p-6 text-center font-mono text-xs text-[var(--text-3)]">
+              Checking access...
+            </div>
+          ) : !isUnlocked ? (
+            <AiLockGate
+              authStatus={authStatus}
+              hasAnySessionKey={hasAnySessionKey}
+              soundEnabled={soundEnabled}
+              onPasscodeSuccess={() => {
+                setMinimized(false);
+                void refreshAuthStatus();
+              }}
+              onSaveSessionToken={handleSaveSessionToken}
+            />
+          ) : minimized ? (
+            <div className="mx-auto flex max-w-md items-center justify-between gap-3 rounded-2xl border border-[var(--line-2)] bg-[var(--bg-elev)] px-5 py-4 shadow-sm">
+              <div className="min-w-0">
+                <span className="block font-mono text-[10px] uppercase tracking-wider text-[var(--text-3)]">
+                  Private Notes
                 </span>
+                <span className="block truncate text-sm font-semibold text-[var(--text)]">
+                  Session unlocked
+                </span>
+              </div>
+              <div className="flex shrink-0 items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    playTactileClick(soundEnabled);
+                    setMinimized(false);
+                  }}
+                  className="rounded-xl bg-[var(--live)] px-3.5 py-1.5 font-sans text-xs font-semibold text-[var(--bg)]"
+                >
+                  Open
+                </button>
+                <button
+                  type="button"
+                  onClick={handleLockSession}
+                  className="rounded-xl border border-[var(--line-2)] bg-[var(--bg-sunk)] px-3 py-1.5 font-mono text-xs text-[var(--text-2)] hover:text-[var(--text)]"
+                >
+                  Lock
+                </button>
+              </div>
+            </div>
+          ) : null}
+        </div>
+      </section>
+
+      {/* Full-Viewport ChatGPT UI When Unlocked */}
+      {showFullScreen && activeThread && (
+        <div
+          role="region"
+          aria-label="Workspace Chat"
+          className="fixed inset-0 z-50 flex h-[100dvh] w-full overflow-hidden bg-[var(--bg)] text-[var(--text)]"
+        >
+          {/* Desktop Collapsible Sidebar */}
+          {desktopSidebarOpen && (
+            <aside aria-label="Chat history sidebar" className="hidden md:flex shrink-0 h-full">
+              {sidebarContent}
+            </aside>
+          )}
+
+          {/* Mobile Drawer Overlay */}
+          {mobileSidebarOpen && (
+            <div className="fixed inset-0 z-50 flex md:hidden">
+              <div
+                onClick={() => setMobileSidebarOpen(false)}
+                className="fixed inset-0 bg-black/55 backdrop-blur-xs"
+                aria-hidden="true"
+              />
+              <aside aria-label="Mobile chat history" className="relative z-10 h-full">
+                {sidebarContent}
+              </aside>
+            </div>
+          )}
+
+          {/* Main Chat Column */}
+          <ChatSessionPane
+            key={activeThread.id}
+            thread={activeThread}
+            authStatus={authStatus}
+            sessionKeys={sessionKeys}
+            isDark={isDark}
+            soundEnabled={soundEnabled}
+            onOpenKeysPanel={() => setKeysModalOpen(true)}
+            onUpdateThread={handleUpdateThread}
+            onClearMessages={() => handleClearMessages(activeThread.id)}
+            headerLeftSlot={
+              <>
+                <button
+                  type="button"
+                  onClick={() => {
+                    playTactileClick(soundEnabled);
+                    setMobileSidebarOpen(true);
+                  }}
+                  aria-label="Open chat history"
+                  className={`md:hidden rounded-lg p-1.5 text-[var(--text-2)] ${rowHoverBg} hover:text-[var(--text)]`}
+                >
+                  <Menu size={18} />
+                </button>
+
+                {!desktopSidebarOpen && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      playTactileClick(soundEnabled);
+                      setDesktopSidebarOpen(true);
+                    }}
+                    aria-label="Open sidebar"
+                    className={`hidden md:inline-flex rounded-lg p-1.5 text-[var(--text-2)] ${rowHoverBg} hover:text-[var(--text)]`}
+                  >
+                    <PanelLeft size={18} />
+                  </button>
+                )}
+
+                {!desktopSidebarOpen && (
+                  <button
+                    type="button"
+                    onClick={handleCreateThread}
+                    aria-label="New chat"
+                    title="New chat"
+                    className={`hidden md:inline-flex rounded-lg p-1.5 text-[var(--text-2)] ${rowHoverBg} hover:text-[var(--text)]`}
+                  >
+                    <SquarePen size={17} />
+                  </button>
+                )}
+              </>
+            }
+            headerRightSlot={
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={(e) => toggleTheme(e)}
+                  aria-label="Toggle theme"
+                  title="Switch Light / Dark"
+                  className={`hidden sm:inline-flex rounded-xl border ${borderCol} p-1.5 text-[var(--text-2)] ${rowHoverBg} hover:text-[var(--text)]`}
+                >
+                  {isDark ? <Sun size={14} /> : <Moon size={14} />}
+                </button>
 
                 <button
                   type="button"
                   onClick={() => {
                     playTactileClick(soundEnabled);
-                    setKeysPanelOpen((v) => !v);
+                    setMinimized(true);
                   }}
-                  aria-expanded={keysPanelOpen}
-                  className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 font-mono text-[11px] font-medium transition-colors ${
-                    keysPanelOpen
-                      ? "border-[var(--live)]/60 bg-[var(--live)]/10 text-[var(--text)]"
-                      : "border-[var(--line-2)] bg-[var(--bg-elev)] text-[var(--text)] hover:border-[var(--live)]/50"
-                  }`}
+                  title="Quick hide back to portfolio"
+                  className={`rounded-xl border ${borderCol} px-2.5 py-1.5 font-mono text-[11px] text-[var(--text-2)] ${rowHoverBg} hover:text-[var(--text)]`}
                 >
-                  <KeyRound size={12} className="text-[var(--live)]" />
-                  <span>API Keys</span>
+                  Hide
                 </button>
 
                 <button
                   type="button"
                   onClick={handleLockSession}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-[var(--line-2)] bg-[var(--bg-elev)] px-3 py-1.5 font-mono text-[11px] font-medium text-[var(--text)] transition-colors hover:border-amber-400/60"
+                  aria-label="Lock session"
+                  className={`inline-flex items-center gap-1 rounded-xl border ${borderCol} px-2 sm:px-2.5 py-1.5 font-mono text-[11px] text-[var(--text)] hover:border-amber-500/60`}
                 >
-                  <ShieldCheck size={12} className="text-[var(--live)]" />
-                  <span>Lock</span>
-                  <Lock size={11} className="text-[var(--text-3)]" />
+                  <Lock size={12} className="text-[var(--live)]" />
+                  <span className="hidden sm:inline">Lock</span>
                 </button>
               </div>
-            </div>
+            }
+          />
 
-            {/* Collapsible Multi-Provider Session Keys Panel (OpenAI + Gemini) */}
-            {keysPanelOpen && (
+          {/* API Keys Modal inside ChatGPT Shell */}
+          {keysModalOpen && (
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-label="Provider API Keys"
+              className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs"
+              onClick={() => setKeysModalOpen(false)}
+            >
               <form
                 onSubmit={handleApplyInlineKeys}
-                className="rounded-2xl border border-[var(--line-2)] bg-[var(--bg-elev)] p-4 shadow-sm sm:p-5"
+                onClick={(e) => e.stopPropagation()}
+                className="w-full max-w-lg rounded-2xl border border-[var(--line-2)] bg-[var(--bg-elev)] p-5 shadow-2xl"
               >
-                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                <div className="mb-4 flex items-start justify-between gap-2">
                   <div>
-                    <h3 className="font-display text-sm font-bold text-[var(--text)]">
-                      Provider API Keys (Browser Session Overrides)
+                    <h3 className="font-display text-base font-bold text-[var(--text)]">
+                      Provider API Keys
                     </h3>
                     <p className="mt-0.5 text-xs text-[var(--text-2)]">
-                      Add OpenAI (<code className="font-mono">sk-...</code>) and/or Google Gemini (<code className="font-mono">AIza...</code> / <code className="font-mono">AQ.</code>) for this browser tab, or configure <code className="font-mono">OPENAI_API_KEY</code> / <code className="font-mono">GEMINI_API_KEY</code> in Vercel.
+                      Optional per-tab overrides for OpenAI (<code className="font-mono">sk-...</code>) and Gemini (<code className="font-mono">AQ.</code> / <code className="font-mono">AIza...</code>).
                     </p>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => setShowKeyText((v) => !v)}
-                    className="inline-flex items-center gap-1 rounded-lg border border-[var(--line)] bg-[var(--bg-sunk)] px-2.5 py-1 font-mono text-[11px] text-[var(--text-2)] hover:text-[var(--text)]"
-                  >
-                    {showKeyText ? <EyeOff size={12} /> : <Eye size={12} />}
-                    <span>{showKeyText ? "Hide" : "Reveal"}</span>
-                  </button>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setShowKeyText((v) => !v)}
+                      aria-label={showKeyText ? "Hide keys" : "Reveal keys"}
+                      className="rounded-lg border border-[var(--line)] bg-[var(--bg-sunk)] p-1.5 text-[var(--text-2)] hover:text-[var(--text)]"
+                    >
+                      {showKeyText ? <EyeOff size={14} /> : <Eye size={14} />}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setKeysModalOpen(false)}
+                      aria-label="Close API keys dialog"
+                      className="rounded-lg border border-[var(--line)] bg-[var(--bg-sunk)] p-1.5 text-[var(--text-2)] hover:text-[var(--text)]"
+                    >
+                      <X size={14} />
+                    </button>
+                  </div>
                 </div>
 
-                <div className="grid gap-3 sm:grid-cols-2">
-                  {/* OpenAI slot */}
+                <div className="space-y-3">
                   <div className="rounded-xl border border-[var(--line)] bg-[var(--bg-sunk)] p-3">
-                    <div className="mb-1.5 flex items-center justify-between gap-2 font-mono text-[11px]">
-                      <label htmlFor="session-openai-key" className="font-semibold text-[var(--text)]">
-                        OpenAI API Key
-                      </label>
-                      <span className="text-[10px] text-[var(--live)]">
-                        {sessionKeys.openai
-                          ? "Session Active"
-                          : authStatus.openaiServerConfigured
-                            ? "Server Configured"
-                            : "Not set"}
-                      </span>
-                    </div>
-                    <input
-                      id="session-openai-key"
-                      type={showKeyText ? "text" : "password"}
-                      value={openaiDraft}
-                      onChange={(e) => setOpenaiDraft(e.target.value)}
-                      placeholder={
-                        sessionKeys.openai
-                          ? "Replace active sk-... key"
-                          : "sk-proj-..."
-                      }
-                      autoComplete="off"
-                      spellCheck={false}
-                      className="w-full rounded-lg border border-[var(--line-2)] bg-[var(--bg-elev)] px-3 py-2 font-mono text-xs text-[var(--text)] placeholder:text-[var(--text-3)] focus:border-[var(--live)] focus:outline-none"
-                    />
-                    {sessionKeys.openai && (
-                      <button
-                        type="button"
-                        onClick={() => handleClearProviderToken("openai")}
-                        className="mt-1.5 font-mono text-[10px] text-[var(--text-3)] underline hover:text-red-400"
-                      >
-                        Clear OpenAI session key
-                      </button>
-                    )}
-                  </div>
-
-                  {/* Gemini slot */}
-                  <div className="rounded-xl border border-[var(--line)] bg-[var(--bg-sunk)] p-3">
-                    <div className="mb-1.5 flex items-center justify-between gap-2 font-mono text-[11px]">
+                    <div className="mb-1.5 flex items-center justify-between font-mono text-[11px]">
                       <label htmlFor="session-gemini-key" className="font-semibold text-[var(--text)]">
                         Google Gemini API Key
                       </label>
@@ -510,6 +787,44 @@ export default function AiWorkbench() {
                       </button>
                     )}
                   </div>
+
+                  <div className="rounded-xl border border-[var(--line)] bg-[var(--bg-sunk)] p-3">
+                    <div className="mb-1.5 flex items-center justify-between font-mono text-[11px]">
+                      <label htmlFor="session-openai-key" className="font-semibold text-[var(--text)]">
+                        OpenAI API Key
+                      </label>
+                      <span className="text-[10px] text-[var(--live)]">
+                        {sessionKeys.openai
+                          ? "Session Active"
+                          : authStatus.openaiServerConfigured
+                            ? "Server Configured"
+                            : "Not set"}
+                      </span>
+                    </div>
+                    <input
+                      id="session-openai-key"
+                      type={showKeyText ? "text" : "password"}
+                      value={openaiDraft}
+                      onChange={(e) => setOpenaiDraft(e.target.value)}
+                      placeholder={
+                        sessionKeys.openai
+                          ? "Replace active sk-... key"
+                          : "sk-proj-..."
+                      }
+                      autoComplete="off"
+                      spellCheck={false}
+                      className="w-full rounded-lg border border-[var(--line-2)] bg-[var(--bg-elev)] px-3 py-2 font-mono text-xs text-[var(--text)] placeholder:text-[var(--text-3)] focus:border-[var(--live)] focus:outline-none"
+                    />
+                    {sessionKeys.openai && (
+                      <button
+                        type="button"
+                        onClick={() => handleClearProviderToken("openai")}
+                        className="mt-1.5 font-mono text-[10px] text-[var(--text-3)] underline hover:text-red-400"
+                      >
+                        Clear OpenAI session key
+                      </button>
+                    )}
+                  </div>
                 </div>
 
                 {keyError && (
@@ -518,168 +833,27 @@ export default function AiWorkbench() {
                   </p>
                 )}
 
-                <div className="mt-3 flex justify-end gap-2">
+                <div className="mt-4 flex justify-end gap-2">
                   <button
                     type="button"
-                    onClick={() => setKeysPanelOpen(false)}
-                    className="rounded-xl border border-[var(--line-2)] bg-[var(--bg-sunk)] px-3 py-1.5 font-mono text-xs text-[var(--text-2)] hover:text-[var(--text)]"
+                    onClick={() => setKeysModalOpen(false)}
+                    className="rounded-xl border border-[var(--line-2)] bg-[var(--bg-sunk)] px-3.5 py-2 font-mono text-xs text-[var(--text-2)] hover:text-[var(--text)]"
                   >
                     Close
                   </button>
                   <button
                     type="submit"
                     disabled={!openaiDraft.trim() && !geminiDraft.trim()}
-                    className="rounded-xl bg-[var(--live)] px-3.5 py-1.5 font-sans text-xs font-semibold text-[var(--bg)] transition-opacity hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-40"
+                    className="rounded-xl bg-[var(--live)] px-4 py-2 font-sans text-xs font-semibold text-[var(--bg)] transition-opacity hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-40"
                   >
-                    Save Session Keys
+                    Save Keys
                   </button>
                 </div>
               </form>
-            )}
-
-            <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
-              {/* Mobile History Bar */}
-              <div className="flex items-center justify-between gap-2 lg:hidden">
-                <button
-                  type="button"
-                  onClick={() => {
-                    playTactileClick(soundEnabled);
-                    setMobileHistoryOpen((v) => !v);
-                  }}
-                  aria-expanded={mobileHistoryOpen}
-                  className="inline-flex items-center gap-2 rounded-xl border border-[var(--line-2)] bg-[var(--bg-elev)] px-3.5 py-2 font-mono text-xs font-medium text-[var(--text)]"
-                >
-                  <History size={14} className="text-[var(--live)]" />
-                  <span>Sessions ({threads.length})</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={handleCreateThread}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--live)] px-3.5 py-2 font-sans text-xs font-semibold text-[var(--bg)]"
-                >
-                  <MessageSquarePlus size={14} />
-                  <span>New Session</span>
-                </button>
-              </div>
-
-              {/* Sessions Sidebar */}
-              <aside
-                aria-label="Saved workspace sessions"
-                className={`${
-                  mobileHistoryOpen ? "flex" : "hidden"
-                } w-full shrink-0 flex-col gap-3 rounded-2xl border border-[var(--line-2)] bg-[var(--bg-elev)] p-3.5 lg:sticky lg:top-24 lg:flex lg:w-[260px]`}
-              >
-                <button
-                  type="button"
-                  onClick={handleCreateThread}
-                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[var(--live)] px-3.5 py-2 font-sans text-xs font-semibold text-[var(--bg)] transition-opacity hover:opacity-95"
-                >
-                  <MessageSquarePlus size={14} />
-                  <span>New Coding Session</span>
-                </button>
-
-                <div className="max-h-[340px] space-y-1.5 overflow-y-auto pr-0.5 lg:max-h-[420px]">
-                  {threads.map((t) => {
-                    const isActive = activeThread?.id === t.id;
-                    return (
-                      <div
-                        key={t.id}
-                        className={`group flex items-start justify-between gap-2 rounded-xl border px-3 py-2.5 transition-colors ${
-                          isActive
-                            ? "border-[var(--live)]/60 bg-[var(--bg-sunk)]"
-                            : "border-transparent bg-transparent hover:border-[var(--line)] hover:bg-[var(--bg-sunk)]/60"
-                        }`}
-                      >
-                        <button
-                          type="button"
-                          onClick={() => {
-                            playTactileClick(soundEnabled);
-                            setActiveThreadId(t.id);
-                            setMobileHistoryOpen(false);
-                          }}
-                          className="min-w-0 flex-1 text-left"
-                        >
-                          <span className="block truncate font-sans text-xs font-semibold text-[var(--text)]">
-                            {t.title}
-                          </span>
-                          <span className="mt-1 flex items-center gap-1.5 font-mono text-[10px] text-[var(--text-3)]">
-                            <span>{t.model}</span>
-                            <span>·</span>
-                            <span>{t.messages.length} msgs</span>
-                            <span>·</span>
-                            <span>{formatRelativeTime(t.updatedAt)}</span>
-                          </span>
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteThread(t.id)}
-                          aria-label={`Delete session ${t.title}`}
-                          className="mt-0.5 rounded-md p-1 text-[var(--text-3)] opacity-75 transition-colors hover:bg-[var(--ink-10)] hover:text-red-400 group-hover:opacity-100"
-                        >
-                          <Trash2 size={12} />
-                        </button>
-                      </div>
-                    );
-                  })}
-                </div>
-
-                <div className="border-t border-[var(--line)] pt-3">
-                  <div className="grid grid-cols-2 gap-2">
-                    <button
-                      type="button"
-                      onClick={handleExportAll}
-                      className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[var(--line-2)] bg-[var(--bg-sunk)] px-2.5 py-1.5 font-mono text-[11px] text-[var(--text-2)] transition-colors hover:text-[var(--text)]"
-                    >
-                      <Download size={12} />
-                      <span>Export</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => {
-                        playTactileClick(soundEnabled);
-                        fileInputRef.current?.click();
-                      }}
-                      className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[var(--line-2)] bg-[var(--bg-sunk)] px-2.5 py-1.5 font-mono text-[11px] text-[var(--text-2)] transition-colors hover:text-[var(--text)]"
-                    >
-                      <Upload size={12} />
-                      <span>Import</span>
-                    </button>
-                  </div>
-                  <input
-                    ref={fileInputRef}
-                    type="file"
-                    accept=".json,application/json"
-                    onChange={(e) => void handleImportFile(e)}
-                    className="sr-only"
-                    aria-label="Import saved sessions JSON"
-                  />
-                  {transferNotice && (
-                    <p className="mt-2 font-mono text-[10px] leading-snug text-[var(--live)]">
-                      {transferNotice}
-                    </p>
-                  )}
-                </div>
-              </aside>
-
-              {/* Active Chat Pane */}
-              {activeThread && (
-                <ChatSessionPane
-                  key={activeThread.id}
-                  thread={activeThread}
-                  authStatus={authStatus}
-                  sessionKeys={sessionKeys}
-                  soundEnabled={soundEnabled}
-                  onOpenKeysPanel={() => setKeysPanelOpen(true)}
-                  onUpdateThread={handleUpdateThread}
-                  onClearMessages={() => handleClearMessages(activeThread.id)}
-                />
-              )}
             </div>
-          </div>
-        )}
-      </div>
-    </section>
+          )}
+        </div>
+      )}
+    </>
   );
 }

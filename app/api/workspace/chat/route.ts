@@ -12,6 +12,7 @@ import { z } from "zod";
 import { resolveAiRequestAccess } from "@/lib/ai-auth";
 import {
   buildCodingSystemInstructions,
+  buildGoogleThinkingConfig,
   resolveModelMeta,
 } from "@/lib/ai-models";
 
@@ -24,6 +25,7 @@ const chatBodySchema = z.object({
   model: z.string().max(80).optional(),
   pinnedContext: z.string().max(24_000).optional(),
   preset: z.string().max(40).optional(),
+  fastMode: z.boolean().optional(),
 });
 
 export async function POST(req: NextRequest) {
@@ -76,10 +78,21 @@ export async function POST(req: NextRequest) {
 
     const modelMessages = await convertToModelMessages(recentMessages);
 
+    const fastMode = parsed.data.fastMode ?? true;
+    const providerOptions =
+      modelMeta.provider === "gemini"
+        ? {
+            google: {
+              thinkingConfig: buildGoogleThinkingConfig(modelMeta.id, fastMode),
+            },
+          }
+        : undefined;
+
     const result = streamText({
       model,
       instructions,
       messages: modelMessages,
+      providerOptions: providerOptions as Parameters<typeof streamText>[0]["providerOptions"],
       abortSignal: req.signal,
     });
 
