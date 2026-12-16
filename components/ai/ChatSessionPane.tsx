@@ -340,7 +340,10 @@ export default function ChatSessionPane({
   const subtlePillBg = isDark ? "bg-white/[0.06]" : "bg-black/[0.04]";
 
   return (
-    <div className={`flex min-w-0 flex-1 flex-col h-full overflow-hidden ${canvasBg}`}>
+    <div
+      data-lenis-prevent
+      className={`flex min-h-0 min-w-0 flex-1 flex-col h-full overflow-hidden ${canvasBg}`}
+    >
       {/* ChatGPT-Style Minimal Top Header */}
       <header
         className={`flex h-14 shrink-0 items-center justify-between gap-2 border-b ${borderCol} px-3 sm:px-5`}
@@ -527,8 +530,9 @@ export default function ChatSessionPane({
       {/* Main Centered Conversation Feed */}
       <div
         ref={scrollAreaRef}
+        data-lenis-prevent
         onScroll={handleScrollViewport}
-        className="min-h-0 flex-1 overflow-y-auto px-3 sm:px-6"
+        className="min-h-0 flex-1 overflow-y-auto overscroll-contain touch-pan-y px-3 sm:px-6"
       >
         {messages.length === 0 ? (
           <div className="mx-auto flex h-full max-w-2xl flex-col items-center justify-center py-8 text-center">
@@ -819,7 +823,7 @@ export default function ChatSessionPane({
           </div>
 
           <p className="mt-1.5 text-center font-mono text-[10px] text-[var(--text-3)]">
-            Enter to send · Shift+Enter newline · Saved in browser IndexedDB
+            Enter to send · Shift+Enter newline · Saved locally in browser
           </p>
         </div>
       </div>

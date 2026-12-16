@@ -77,7 +77,7 @@ function resolvePreferredModel(
 }
 
 export default function AiWorkbench() {
-  const { theme, toggleTheme, soundEnabled } = useSite();
+  const { theme, toggleTheme, soundEnabled, setWorkspaceOpen } = useSite();
   const isDark = theme === "dark";
 
   const [authLoaded, setAuthLoaded] = useState(false);
@@ -157,15 +157,26 @@ export default function AiWorkbench() {
   const isUnlocked = authStatus.unlocked || hasAnySessionKey;
   const showFullScreen = authLoaded && isUnlocked && !minimized;
 
-  // Lock background portfolio scroll cleanly while full-screen ChatGPT overlay is active
+  // Pause Lenis smooth scroll & lock root/body scroll while full-screen ChatGPT overlay is active
   useEffect(() => {
-    if (!showFullScreen) return;
-    const prevOverflow = document.body.style.overflow;
+    setWorkspaceOpen(showFullScreen);
+    if (!showFullScreen) return () => setWorkspaceOpen(false);
+
+    const prevBodyOverflow = document.body.style.overflow;
+    const prevHtmlOverflow = document.documentElement.style.overflow;
+    const prevOverscroll = document.documentElement.style.overscrollBehavior;
+
     document.body.style.overflow = "hidden";
+    document.documentElement.style.overflow = "hidden";
+    document.documentElement.style.overscrollBehavior = "none";
+
     return () => {
-      document.body.style.overflow = prevOverflow;
+      document.body.style.overflow = prevBodyOverflow;
+      document.documentElement.style.overflow = prevHtmlOverflow;
+      document.documentElement.style.overscrollBehavior = prevOverscroll;
+      setWorkspaceOpen(false);
     };
-  }, [showFullScreen]);
+  }, [showFullScreen, setWorkspaceOpen]);
 
   const activeThread =
     threads.find((t) => t.id === activeThreadId) ?? threads[0] ?? null;
@@ -390,7 +401,10 @@ export default function AiWorkbench() {
       </div>
 
       {/* Scrollable Threads List */}
-      <div className="min-h-0 flex-1 overflow-y-auto px-2 py-1">
+      <div
+        data-lenis-prevent
+        className="min-h-0 flex-1 overflow-y-auto overscroll-contain touch-pan-y px-2 py-1"
+      >
         <span className="block px-2.5 pb-1.5 pt-1 font-mono text-[10px] font-medium uppercase tracking-wider text-[var(--text-3)]">
           History
         </span>
@@ -438,9 +452,14 @@ export default function AiWorkbench() {
       {/* Sidebar Bottom Controls */}
       <div className={`shrink-0 space-y-2 border-t ${borderCol} p-3`}>
         <div className="flex items-center justify-between px-1 font-mono text-[10px] text-[var(--text-3)]">
-          <span className="inline-flex items-center gap-1.5">
+          <span
+            title="Chats stored locally in this browser"
+            className="inline-flex items-center gap-1.5"
+          >
             <Database size={11} className="text-[var(--live)]" />
-            <span>IndexedDB · {savedCount} saved</span>
+            <span>
+              {savedCount} {savedCount === 1 ? "chat" : "chats"}
+            </span>
           </span>
           <button
             type="button"
@@ -594,7 +613,8 @@ export default function AiWorkbench() {
         <div
           role="region"
           aria-label="Workspace Chat"
-          className="fixed inset-0 z-50 flex h-[100dvh] w-full overflow-hidden bg-[var(--bg)] text-[var(--text)]"
+          data-lenis-prevent
+          className="fixed inset-0 z-50 flex h-[100dvh] w-full overflow-hidden overscroll-none bg-[var(--bg)] text-[var(--text)]"
         >
           {/* Desktop Collapsible Sidebar */}
           {desktopSidebarOpen && (

@@ -36,6 +36,8 @@ interface SiteContextValue {
   toggleInspectMode: () => void;
   isCommandOpen: boolean;
   setCommandOpen: React.Dispatch<React.SetStateAction<boolean>>;
+  workspaceOpen: boolean;
+  setWorkspaceOpen: React.Dispatch<React.SetStateAction<boolean>>;
   agentMode: boolean;
   setAgentMode: (val: boolean) => void;
   pendingHash: string | null;
@@ -53,6 +55,7 @@ export function SiteProvider({ children }: { children: React.ReactNode }) {
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [inspectMode, setInspectMode] = useState(false);
   const [isCommandOpen, setCommandOpen] = useState(false);
+  const [workspaceOpen, setWorkspaceOpen] = useState(false);
   const [agentMode, setAgentModeState] = useState(false);
   const [pendingHash, setPendingHash] = useState<string | null>(null);
   const [discoveredEggs, setDiscoveredEggs] = useState<string[]>(["night-owl"]);
@@ -299,6 +302,8 @@ export function SiteProvider({ children }: { children: React.ReactNode }) {
         toggleInspectMode,
         isCommandOpen,
         setCommandOpen,
+        workspaceOpen,
+        setWorkspaceOpen,
         agentMode,
         setAgentMode,
         pendingHash,

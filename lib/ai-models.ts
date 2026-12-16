@@ -84,13 +84,6 @@ export const AI_MODELS: readonly AiModelOption[] = [
     reasoning: true,
   },
   {
-    id: "gemini-2.5-flash-lite",
-    provider: "gemini",
-    label: "Gemini 2.5 Flash Lite",
-    badge: "Ultra Fast",
-    summary: "Lightweight quick checks & boilerplate edits",
-  },
-  {
     id: "gemini-3-flash-preview",
     provider: "gemini",
     label: "Gemini 3 Flash",

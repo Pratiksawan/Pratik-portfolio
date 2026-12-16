@@ -22,6 +22,7 @@ export default function Home() {
   const {
     soundEnabled,
     isCommandOpen,
+    workspaceOpen,
     agentMode,
     setAgentMode,
     pendingHash,
@@ -63,7 +64,14 @@ export default function Home() {
 
   return (
     <>
-      <SmoothScroll paused={Boolean(selectedProject) || isCommandOpen || sketchOpen} />
+      <SmoothScroll
+        paused={
+          Boolean(selectedProject) ||
+          isCommandOpen ||
+          sketchOpen ||
+          workspaceOpen
+        }
+      />
       <PixelDissolveCurtain triggerKey={curtainTrigger} />
       <a className="skip-link" href="#main">
         Skip to content
